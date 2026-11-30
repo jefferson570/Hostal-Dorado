@@ -325,4 +325,109 @@ function checkout(req, res) {
   });
 }
 
-module.exports = { list, create, update, remove, checkin, checkout };
+/**
+ * POST /api/rooms/:id/mover — cambia al huésped de habitación.
+ * La estancia (y lo que ya pagó) pasa a la habitación destino; la de
+ * origen queda "en limpieza" (o libre si nunca llegó a usarse).
+ */
+function mover(req, res) {
+  const r = db.transaction(() => {
+    const origen = db.prepare('SELECT * FROM rooms WHERE id = ?').get(req.params.id);
+    if (!origen) return { status: 404, error: 'Habitación no encontrada.' };
+    const stay = db.prepare(`SELECT * FROM stays WHERE room_id = ? AND estado = 'activa'`).get(origen.id);
+    if (origen.estado !== 'ocupado' || !stay) return { status: 409, error: 'Esta habitación no tiene un huésped alojado.' };
+    const destino = db.prepare('SELECT * FROM rooms WHERE id = ?').get(req.body.destino_id);
+    if (!destino) return { status: 404, error: 'Elige la habitación a la que se cambia el huésped.' };
+    if (destino.id === origen.id) return { status: 400, error: 'Elige una habitación distinta.' };
+    if (destino.estado !== 'libre') return { status: 409, error: `La habitación ${destino.numero} no está libre.` };
+
+    db.prepare('UPDATE stays SET room_id = ? WHERE id = ?').run(destino.id, stay.id);
+    db.prepare('UPDATE rooms SET estado = ? WHERE id = ?').run('ocupado', destino.id);
+    db.prepare('UPDATE rooms SET estado = ? WHERE id = ?').run(req.body.origen_libre ? 'libre' : 'limpieza', origen.id);
+    return { origen, destino };
+  })();
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  realtime.broadcast('rooms:changed', { reason: 'mover' });
+  res.json({ ok: true, origen: r.origen.numero, destino: r.destino.numero });
+}
+
+/**
+ * POST /api/rooms/:id/cancelar — anula la estancia activa (check-in por
+ * error, el huésped se arrepintió…). Si ya había pagado y se le devuelve
+ * el dinero, se registra un EGRESO "Devolución" en caja con su forma de
+ * pago y se anulan los comprobantes de esa estancia.
+ */
+function cancelar(req, res) {
+  const r = db.transaction(() => {
+    const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(req.params.id);
+    if (!room) return { status: 404, error: 'Habitación no encontrada.' };
+    const stay = db.prepare(`SELECT * FROM stays WHERE room_id = ? AND estado = 'activa'`).get(room.id);
+    if (room.estado !== 'ocupado' || !stay) return { status: 409, error: 'Esta habitación no tiene un huésped alojado.' };
+    const guest = db.prepare('SELECT nombres, apellidos FROM guests WHERE id = ?').get(stay.guest_id) || { nombres: 'Huésped', apellidos: '' };
+    const motivo = String(req.body.motivo || '').trim().slice(0, 200);
+
+    const cobrado = r2(db.prepare(`SELECT COALESCE(SUM(monto),0) AS s FROM finance WHERE referencia_estancia_id = ? AND tipo = 'ingreso'`).get(stay.id).s);
+    let devuelto = 0;
+    let devolucion = null;
+    if (req.body.devolver && cobrado > 0) {
+      devuelto = req.body.monto_devolver != null ? r2(req.body.monto_devolver) : cobrado;
+      if (!(devuelto > 0) || devuelto > cobrado) return { status: 400, error: `El monto a devolver debe estar entre S/ 0.01 y S/ ${cobrado.toFixed(2)}.` };
+      const pagos = normalizarPagos({ metodo: req.body.metodo_devolucion || 'Efectivo' }, devuelto);
+      devolucion = {
+        id: newId(), fecha: today(),
+        concepto: `Devolución por cancelación habitación ${room.numero} — ${guest.nombres} ${guest.apellidos}`.trim().slice(0, 120),
+        tipo: 'egreso', monto: devuelto, metodo: metodoResumen(pagos),
+        referencia_estancia_id: stay.id, created_by: req.user.sub, created_at: nowISO(),
+      };
+      db.prepare(`
+        INSERT INTO finance (id, fecha, concepto, tipo, monto, metodo, referencia_estancia_id, created_by, created_at)
+        VALUES (@id, @fecha, @concepto, @tipo, @monto, @metodo, @referencia_estancia_id, @created_by, @created_at)
+      `).run(devolucion);
+      registrarPagos(db, devolucion.id, pagos, devolucion.created_at);
+      if (devuelto >= cobrado) {
+        db.prepare(`UPDATE comprobantes SET estado = 'anulado', motivo_anulacion = ?
+                    WHERE estado = 'emitido' AND finance_id IN (SELECT id FROM finance WHERE referencia_estancia_id = ? AND tipo = 'ingreso')`)
+          .run(`Estancia cancelada: ${motivo || 'sin motivo'}`.slice(0, 200), stay.id);
+      }
+    }
+
+    db.prepare(`UPDATE stays SET estado = 'finalizada', checkout_date = ?, total = ?, cancelada = 1, motivo_cancelacion = ? WHERE id = ?`)
+      .run(today(), r2(cobrado - devuelto), motivo || null, stay.id);
+    db.prepare('UPDATE rooms SET estado = ? WHERE id = ?').run(req.body.dejar_libre ? 'libre' : 'limpieza', room.id);
+    return { room, devuelto, devolucion };
+  })();
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  realtime.broadcast('rooms:changed', { reason: 'cancelar' });
+  if (r.devolucion) {
+    realtime.broadcast('finance:changed', { reason: 'devolucion' });
+    sheets.appendRow('Finanzas', [r.devolucion.fecha, r.devolucion.concepto, 'egreso', r.devolucion.monto, r.devolucion.metodo, r.devolucion.created_at]);
+  }
+  res.json({ ok: true, devuelto: r.devuelto });
+}
+
+/**
+ * POST /api/rooms/estado-masivo — pone varias habitaciones en el mismo
+ * estado de una vez (p. ej. "201, 203 y 205 ya están libres"). Las
+ * ocupadas se saltan: esas solo cambian con check-out.
+ */
+function estadoMasivo(req, res) {
+  const ids = [...new Set(req.body.ids)];
+  const estado = req.body.estado;
+  const cambiadas = [];
+  const saltadas = [];
+  db.transaction(() => {
+    const get = db.prepare('SELECT id, numero, estado FROM rooms WHERE id = ?');
+    const upd = db.prepare('UPDATE rooms SET estado = ? WHERE id = ?');
+    for (const id of ids) {
+      const room = get.get(id);
+      if (!room) continue;
+      if (room.estado === 'ocupado') { saltadas.push(room.numero); continue; }
+      upd.run(estado, room.id);
+      cambiadas.push(room.numero);
+    }
+  })();
+  if (cambiadas.length) realtime.broadcast('rooms:changed', { reason: 'masivo' });
+  res.json({ ok: true, cambiadas, saltadas });
+}
+
+module.exports = { list, create, update, remove, checkin, checkout, mover, cancelar, estadoMasivo };

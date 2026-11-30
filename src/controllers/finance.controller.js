@@ -159,4 +159,42 @@ function create(req, res) {
   res.status(201).json({ finance: { ...row, pagos }, comprobante });
 }
 
-module.exports = { list, summary, create };
+/**
+ * PATCH /api/finance/:id/pagos — corrige CÓMO se pagó un movimiento
+ * (p. ej. se marcó Efectivo y en realidad fue Yape). El monto no cambia:
+ * solo se reemplazan las filas de pago. Recepción solo puede corregir sus
+ * propios movimientos del turno abierto; el administrador, cualquiera.
+ */
+function corregirPagos(req, res) {
+  const mov = db.prepare('SELECT * FROM finance WHERE id = ?').get(req.params.id);
+  if (!mov) return res.status(404).json({ error: 'Movimiento no encontrado.' });
+
+  if (req.user.role !== 'admin') {
+    if (mov.created_by !== req.user.sub) {
+      return res.status(403).json({ error: 'Solo puedes corregir los cobros que registraste tú. Pide ayuda a la administración.' });
+    }
+    const ult = db.prepare(`SELECT hasta FROM cierres_caja WHERE tipo = 'general' OR created_by = ? ORDER BY numero DESC LIMIT 1`).get(req.user.sub);
+    if (ult && mov.created_at <= ult.hasta) {
+      return res.status(409).json({ error: 'Ese movimiento ya está en un cierre de caja. Solo la administración puede corregirlo.' });
+    }
+  }
+
+  const pagos = db.transaction(() => {
+    const pagos = normalizarPagos(req.body, mov.monto);
+    db.prepare('DELETE FROM pagos WHERE finance_id = ?').run(mov.id);
+    registrarPagos(db, mov.id, pagos, mov.created_at);
+    const metodo = metodoResumen(pagos);
+    db.prepare('UPDATE finance SET metodo = ? WHERE id = ?').run(metodo, mov.id);
+    // El comprobante y la estancia muestran la forma de pago: se mantienen al día.
+    db.prepare('UPDATE comprobantes SET pagos = ? WHERE finance_id = ?').run(JSON.stringify(pagos), mov.id);
+    if (mov.referencia_estancia_id) {
+      db.prepare('UPDATE stays SET metodo_pago = ? WHERE id = ? AND metodo_pago IS NOT NULL').run(metodo, mov.referencia_estancia_id);
+    }
+    return pagos;
+  })();
+
+  realtime.broadcast('finance:changed', { reason: 'corregir-pago' });
+  res.json({ ok: true, pagos });
+}
+
+module.exports = { list, summary, create, corregirPagos };

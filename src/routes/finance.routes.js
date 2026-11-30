@@ -24,4 +24,6 @@ router.post('/',
   ctrl.create
 );
 
+router.patch('/:id/pagos', requireRole('admin', 'recepcion'), [...validarCobro], validate, ctrl.corregirPagos);
+
 module.exports = router;

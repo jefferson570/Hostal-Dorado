@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jornada de limpieza · Hostal Dorado</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#241811">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<style>
+  @font-face { font-family: Inter; src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f6f1ea; color: #241811; min-height: 100vh; }
+  header { background: #241811; color: #f3e6cf; padding: 18px 20px; display: flex; align-items: center; gap: 12px; }
+  header img { width: 36px; height: 36px; }
+  header b { display: block; font-size: 17px; }
+  header small { opacity: .7; font-size: 12px; letter-spacing: .06em; }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+  .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 10px rgba(36,24,17,.08); margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { margin: 6px 0; line-height: 1.45; }
+  .muted { color: #7a6a5c; font-size: 14px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input[type=text], textarea { width: 100%; padding: 14px; font: inherit; font-size: 17px; border: 1.5px solid #d9cbb8; border-radius: 12px; background: #fffdf9; }
+  textarea { min-height: 90px; resize: vertical; }
+  button { font: inherit; cursor: pointer; }
+  .btn { width: 100%; padding: 18px; border: 0; border-radius: 14px; font-size: 18px; font-weight: 700; margin-top: 16px; }
+  .btn-in { background: #2f7d4f; color: #fff; }
+  .btn-out { background: #b8862e; color: #fff; }
+  .btn-link { background: none; border: 0; color: #7a6a5c; text-decoration: underline; padding: 6px 0; font-size: 14px; }
+  .btn:disabled { opacity: .6; }
+  .reloj { font-size: 44px; font-weight: 800; letter-spacing: -.02em; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
+  .room { padding: 12px 4px; border: 2px solid #d9cbb8; border-radius: 12px; background: #fff; font-size: 17px; font-weight: 700; text-align: center; color: #241811; }
+  .room small { display: block; font-size: 11px; font-weight: 500; color: #7a6a5c; }
+  .room.limpieza { border-color: #e0b04a; background: #fff7e3; }
+  .room.sel { background: #2f7d4f; border-color: #2f7d4f; color: #fff; }
+  .room.sel small { color: #dff0e5; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-weight: 500; }
+  .check input { width: 22px; height: 22px; margin-top: 1px; }
+  .ok { background: #e7f4ec; border: 1.5px solid #9fd0b0; }
+  .err { color: #a3261b; font-weight: 600; min-height: 1.2em; }
+  .resumen { font-size: 16px; }
+  .resumen div { padding: 6px 0; border-bottom: 1px solid #eee3d4; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/img/logo.svg" alt="">
+  <div><b>Hostal Dorado</b><small>JORNADA DE LIMPIEZA</small></div>
+</header>
+<main>
+  <p class="err" id="error" role="alert"></p>
+
+  <!-- 1. Nombre (solo la primera vez en este celular) -->
+  <section class="card hidden" id="paso-nombre">
+    <h1>¡Hola! ¿Cómo te llamas?</h1>
+    <p class="muted">Solo se pide la primera vez. Este celular lo recordará.</p>
+    <label for="nombre">Tu nombre</label>
+    <input type="text" id="nombre" maxlength="60" autocomplete="name" placeholder="Ej. Rosa Quispe">
+    <button class="btn btn-in" id="btn-nombre">Continuar</button>
+  </section>
+
+  <!-- 2. Marcar ingreso -->
+  <section class="card hidden" id="paso-ingreso">
+    <h1><span id="saludo">Hola</span>, <span class="quien"></span></h1>
+    <p class="muted">Hora actual</p>
+    <div class="reloj" id="reloj-in">--:--</div>
+    <button class="btn btn-in" id="btn-ingreso">✔ Marcar mi INGRESO</button>
+    <button class="btn-link" data-cambiar>¿No eres <span class="quien"></span>? Cambiar nombre</button>
+  </section>
+
+  <!-- 3. Marcar salida -->
+  <section class="card hidden" id="paso-salida">
+    <h1>Hola de nuevo, <span class="quien"></span></h1>
+    <p>Ingresaste a las <b id="hora-ingreso">--:--</b>. Ahora son las <b id="reloj-out">--:--</b>.</p>
+
+    <label>¿Qué habitaciones limpiaste hoy? <span class="muted">(toca para marcar)</span></label>
+    <div class="rooms" id="rooms"></div>
+    <p class="muted" id="contador">0 habitaciones marcadas</p>
+
+    <label for="incidentes">¿Pasó algo o hay algún problema en alguna habitación?</label>
+    <textarea id="incidentes" maxlength="300" placeholder="Ej. 205: foco quemado. 210: falta papel higiénico. (Déjalo vacío si todo estuvo bien)"></textarea>
+
+    <label class="check"><input type="checkbox" id="liberar" checked> Las habitaciones que marqué ya quedaron listas (pasarlas a <b>libre</b>)</label>
+
+    <button class="btn btn-out" id="btn-salida">Marcar mi SALIDA y enviar reporte</button>
+  </section>
+
+  <!-- 4. Listo -->
+  <section class="card ok hidden" id="paso-listo">
+    <h1>¡Gracias, <span class="quien"></span>! ✔</h1>
+    <p>Tu jornada quedó registrada:</p>
+    <div class="resumen" id="resumen"></div>
+    <p class="muted" style="margin-top:12px;">Ya puedes cerrar esta página.</p>
+  </section>
+</main>
+<script src="/js/limpieza.js"></script>
+</body>
+</html>

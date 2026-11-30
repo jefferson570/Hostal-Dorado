@@ -899,11 +899,17 @@ async function openRoomModal(id){
            <div class="field"><label>${esHora ? 'Bloques' : 'Noches'} adicionales a cobrar <small class="td-sub" style="display:inline">(${money(room.precio)} c/u · deja 0 si no se queda más)</small></label><input id="co-noches" type="number" min="0" value="0"></div>`
         : `<div class="field"><label>${esHora ? `Bloques de ${room.bloque_horas||3} h a cobrar` : 'Noches a cobrar'} <small class="td-sub" style="display:inline">(${money(room.precio)} c/u)</small></label><input id="co-noches" type="number" min="1" value="${nights}"></div>`}
       <div id="co-cobro"></div>
+      <div class="room-extra-actions">
+        <button class="btn btn-sm" id="modal-mover">${icon('habitaciones', 14)} Cambiar de habitación</button>
+        <button class="btn btn-sm btn-danger" id="modal-anular">Cancelar estancia</button>
+      </div>
       <div class="modal-actions">
-        <button class="btn" id="modal-cancel">Cancelar</button>
+        <button class="btn" id="modal-cancel">Cerrar</button>
         <button class="btn btn-gold" id="modal-checkout"></button>
       </div>
     `, { wide: true });
+    $('#modal-mover').onclick = () => abrirMoverHuesped(room);
+    $('#modal-anular').onclick = () => abrirCancelarEstancia(room);
     let cobro = null;
     // A cobrar ahora: todo (estancia antigua sin pago adelantado) o solo lo adicional (prepagada).
     const aCobrar = () => Math.max(prepagada ? 0 : 1, parseInt($('#co-noches').value || (prepagada ? '0' : String(nights)), 10) || 0);
@@ -969,6 +975,135 @@ async function openRoomModal(id){
     };
   }
 }
+
+/* ---------- Cambiar de habitación al huésped ---------- */
+function abrirMoverHuesped(room){
+  const libres = (roomsCache||[]).filter(r=> r.estado==='libre' && r.id!==room.id);
+  if(!libres.length){ toast('No hay habitaciones libres para hacer el cambio', true); return; }
+  const huesped = `${room.guest_nombres||''} ${room.guest_apellidos||''}`.trim();
+  openModal(`
+    <h3>Cambiar de habitación</h3>
+    <p class="modal-sub">${escapeHTML(huesped)} · ahora en la ${escapeHTML(room.numero)}</p>
+    <div class="field"><label>Pasar a la habitación</label>
+      <select id="mv-destino">${libres.map(r=>`<option value="${r.id}" data-precio="${r.precio}">${escapeHTML(r.numero)} · ${escapeHTML(r.categoria||r.tipo)} · ${precioLabel(r)}</option>`).join('')}</select>
+    </div>
+    <p class="modal-note" id="mv-nota"></p>
+    <label class="check-line"><input type="checkbox" id="mv-libre"> <span>La ${escapeHTML(room.numero)} no llegó a usarse (dejarla <b>libre</b> en vez de "en limpieza")</span></label>
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Volver</button>
+      <button class="btn btn-gold" id="mv-ok">${icon('check', 15)} Hacer el cambio</button>
+    </div>`);
+  const nota = ()=>{
+    const p = Number($('#mv-destino').selectedOptions[0].dataset.precio);
+    $('#mv-nota').innerHTML = p !== Number(room.precio)
+      ? `Ojo: la nueva habitación cuesta ${money(p)} y la actual ${money(room.precio)}. Se mantiene el precio que ya se acordó; si hay diferencia, cóbrala con <b>Registrar movimiento</b> en Finanzas.`
+      : 'El pago y las noches del huésped pasan tal cual a la nueva habitación.';
+  };
+  nota();
+  $('#mv-destino').addEventListener('change', nota);
+  $('#modal-cancel').onclick = ()=> openRoomModal(room.id);
+  $('#mv-ok').onclick = async ()=>{
+    try{
+      const r = await api(`/rooms/${room.id}/mover`, { method:'POST', body:{ destino_id: $('#mv-destino').value, origen_libre: $('#mv-libre').checked } });
+      closeModal(); renderAll();
+      toast(`Huésped cambiado de la ${r.origen} a la ${r.destino}`, 'success');
+    }catch(err){ showError(err); }
+  };
+}
+
+/* ---------- Cancelar (anular) la estancia ---------- */
+function abrirCancelarEstancia(room){
+  const huesped = `${room.guest_nombres||''} ${room.guest_apellidos||''}`.trim();
+  const pagado = room.stay_pagado ? Number(room.precio) * Number(room.stay_noches_pagadas || room.stay_nights || 1) : 0;
+  openModal(`
+    <h3>Cancelar estancia — Hab. ${escapeHTML(room.numero)}</h3>
+    <p class="modal-sub">${escapeHTML(huesped)}</p>
+    <p class="modal-note">Úsalo si el check-in fue un error o el huésped se fue sin quedarse. El registro del huésped se conserva, marcado como cancelado.</p>
+    <div class="field"><label>Motivo</label><input id="ca-motivo" type="text" maxlength="200" placeholder="Ej. Se registró en la habitación equivocada"></div>
+    ${pagado > 0 ? `
+      <label class="check-line"><input type="checkbox" id="ca-devolver" checked> <span>Devolverle el dinero (pagó ${money(pagado)}${room.stay_metodo_pago ? ' · '+escapeHTML(room.stay_metodo_pago) : ''})</span></label>
+      <div class="modal-grid" id="ca-dev-campos">
+        <div class="field"><label>Monto a devolver (S/)</label><input id="ca-monto" type="number" min="0.01" step="0.10" value="${pagado.toFixed(2)}"></div>
+        <div class="field"><label>Se devuelve en</label><select id="ca-metodo">${METODOS.map(m=>`<option ${m===room.stay_metodo_pago?'selected':''}>${m}</option>`).join('')}</select></div>
+      </div>
+      <p class="modal-note">La devolución sale de caja como un gasto y, si es total, se anula la boleta/factura de la estancia.</p>` : ''}
+    <label class="check-line"><input type="checkbox" id="ca-libre" checked> <span>La habitación no se llegó a usar (dejarla <b>libre</b>)</span></label>
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Volver</button>
+      <button class="btn btn-danger" id="ca-ok">Cancelar estancia</button>
+    </div>`);
+  $('#ca-devolver')?.addEventListener('change', e=> { $('#ca-dev-campos').style.display = e.target.checked ? '' : 'none'; });
+  $('#modal-cancel').onclick = ()=> openRoomModal(room.id);
+  $('#ca-ok').onclick = async ()=>{
+    const motivo = $('#ca-motivo').value.trim();
+    if(!motivo){ toast('Escribe el motivo de la cancelación', true); $('#ca-motivo').focus(); return; }
+    const devolver = !!$('#ca-devolver')?.checked;
+    try{
+      const r = await api(`/rooms/${room.id}/cancelar`, { method:'POST', body:{
+        motivo, devolver, dejar_libre: $('#ca-libre').checked,
+        ...(devolver ? { monto_devolver: Number($('#ca-monto').value), metodo_devolucion: $('#ca-metodo').value } : {}),
+      }});
+      closeModal(); renderAll();
+      toast(`Estancia de la ${room.numero} cancelada${r.devuelto ? ` · devueltos ${money(r.devuelto)}` : ''}`, 'success');
+    }catch(err){ showError(err); }
+  };
+}
+
+/* ---------- Cambio rápido de estado de varias habitaciones ---------- */
+async function abrirCambioMasivo(estadoInicial = 'libre'){
+  try{ const { rooms } = await api('/rooms'); roomsCache = rooms; }catch(err){ showError(err); return; }
+  const rooms = roomsCache.filter(r=> r.estado !== 'ocupado');
+  const nombres = { libre:'Libre', limpieza:'En limpieza', mantenimiento:'En mantenimiento' };
+  openModal(`
+    <h3>Cambio rápido de estado</h3>
+    <p class="modal-sub">Marca varias habitaciones y cámbialas todas de una vez. Las ocupadas no aparecen (esas salen con check-out).</p>
+    <div class="field"><label>Pasar a</label>
+      <div class="pill-group" id="cm-estado">
+        ${Object.entries(nombres).map(([k,v])=>`<button class="pill-btn" data-estado="${k}"><i class="dot dot-${k}"></i>${v}</button>`).join('')}
+      </div>
+    </div>
+    <div class="cm-atajos">
+      <span class="filter-label">Seleccionar:</span>
+      <button class="btn btn-sm" data-sel="limpieza">Todas en limpieza</button>
+      <button class="btn btn-sm" data-sel="mantenimiento">Todas en mantenimiento</button>
+      <button class="btn btn-sm" data-sel="libre">Todas libres</button>
+      <button class="btn btn-sm" data-sel="">Ninguna</button>
+    </div>
+    <div class="cm-grid" id="cm-grid">
+      ${rooms.map(r=>`<button type="button" class="cm-room est-${r.estado}" data-id="${r.id}">${escapeHTML(r.numero)}<small>${nombres[r.estado]||r.estado}</small></button>`).join('') || '<p class="empty-note">No hay habitaciones disponibles para cambiar.</p>'}
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Cancelar</button>
+      <button class="btn btn-gold" id="cm-ok">Aplicar</button>
+    </div>`, { wide: true });
+  let estado = estadoInicial;
+  const sel = new Set();
+  const pintar = ()=>{
+    $$('#cm-estado .pill-btn').forEach(b=> b.classList.toggle('active', b.dataset.estado===estado));
+    $$('#cm-grid .cm-room').forEach(b=> b.classList.toggle('sel', sel.has(b.dataset.id)));
+    $('#cm-ok').textContent = sel.size ? `Pasar ${sel.size} a "${nombres[estado]}"` : 'Elige habitaciones';
+    $('#cm-ok').disabled = !sel.size;
+  };
+  $$('#cm-estado .pill-btn').forEach(b=> b.onclick = ()=>{ estado = b.dataset.estado; pintar(); });
+  $$('#cm-grid .cm-room').forEach(b=> b.onclick = ()=>{ sel.has(b.dataset.id) ? sel.delete(b.dataset.id) : sel.add(b.dataset.id); pintar(); });
+  $$('.cm-atajos [data-sel]').forEach(b=> b.onclick = ()=>{
+    sel.clear();
+    if(b.dataset.sel) rooms.filter(r=> r.estado===b.dataset.sel).forEach(r=> sel.add(r.id));
+    // Atajo típico: lo que está en limpieza/mantenimiento normalmente pasa a libre.
+    if(b.dataset.sel && b.dataset.sel !== 'libre') estado = 'libre';
+    pintar();
+  });
+  $('#modal-cancel').onclick = closeModal;
+  $('#cm-ok').onclick = async ()=>{
+    try{
+      const r = await api('/rooms/estado-masivo', { method:'POST', body:{ ids:[...sel], estado } });
+      closeModal(); renderAll();
+      toast(`${r.cambiadas.length} habitación(es) ahora "${nombres[estado]}": ${r.cambiadas.join(', ')}${r.saltadas.length ? ` · se saltaron (ocupadas): ${r.saltadas.join(', ')}` : ''}`, 'success');
+    }catch(err){ showError(err); }
+  };
+  pintar();
+}
+$('#btn-cambio-masivo').addEventListener('click', ()=> abrirCambioMasivo());
 
 $('#btn-add-room').addEventListener('click', ()=>{
   openModal(`
@@ -1081,7 +1216,7 @@ async function renderFinanzas(){
       <tr>
         <td>${fmtDate(f.fecha)}<small class="td-sub">${fmtDateTime(f.created_at).split(' · ')[1]}</small></td>
         <td>${escapeHTML(f.concepto)}<small class="td-sub">${escapeHTML(f.registrado_por||'')}</small></td>
-        <td>${pagosHTML(f.pagos)}</td>
+        <td>${pagosHTML(f.pagos)}<button class="link-corregir" data-corregir="${f.id}" title="¿Se equivocaron de método (Yape/Efectivo…)?">Corregir</button></td>
         <td class="${f.tipo==='ingreso'?'amount-in':'amount-out'}">${f.tipo==='ingreso'?'+':'−'}${money(f.monto)}</td>
         <td>${f.comprobante
           ? `<button class="comp-link" data-comp-print="${f.comprobante.id}" title="Imprimir">${icon('recibo', 13)} ${escapeHTML(f.comprobante.codigo)}</button>`
@@ -1091,6 +1226,7 @@ async function renderFinanzas(){
     const porId = Object.fromEntries(finance.map(f=>[f.id, f]));
     $$('#tbl-finanzas [data-comp-print]').forEach(b => b.onclick = () => imprimirComprobante(b.dataset.compPrint));
     $$('#tbl-finanzas [data-emitir]').forEach(b => b.onclick = () => abrirEmitirComprobante(porId[b.dataset.emitir]));
+    $$('#tbl-finanzas [data-corregir]').forEach(b => b.onclick = () => abrirCorregirPago(porId[b.dataset.corregir]));
   }catch(err){ showError(err); }
 }
 
@@ -1395,6 +1531,7 @@ async function renderInventario(){
         </tr>`;
     }).join('') || `<tr><td colspan="6" class="empty-note">Sin productos registrados.</td></tr>`;
 
+    filtrarInventario();
     $$('button[data-sell]').forEach(btn=> btn.addEventListener('click', ()=> sellProduct(btn.dataset.sell)));
     $$('button[data-del]').forEach(btn=> btn.addEventListener('click', async ()=>{
       const prod = inventory.find(p=>p.id===btn.dataset.del);
@@ -1405,6 +1542,24 @@ async function renderInventario(){
     }));
   }catch(err){ showError(err); }
 }
+
+/** Texto sin tildes y en minúsculas, para buscar "galleta" y encontrar "Galletas Óreo". */
+function normalizarTexto(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
+
+/** Buscador del catálogo: oculta las filas que no coinciden. */
+function filtrarInventario(){
+  const q = normalizarTexto($('#inv-buscar')?.value);
+  let visibles = 0;
+  $$('#tbl-inventario tr').forEach(tr=>{
+    if (tr.querySelector('.empty-note')) return;
+    const ok = !q || normalizarTexto(tr.cells[0]?.textContent + ' ' + tr.cells[1]?.textContent).includes(q);
+    tr.style.display = ok ? '' : 'none';
+    if (ok) visibles++;
+  });
+  $('#inv-sin-resultados')?.remove();
+  if (q && !visibles) $('#tbl-inventario').insertAdjacentHTML('beforeend', `<tr id="inv-sin-resultados"><td colspan="6" class="empty-note">Ningún producto coincide con “${escapeHTML($('#inv-buscar').value)}”.</td></tr>`);
+}
+$('#inv-buscar').addEventListener('input', filtrarInventario);
 
 function sellProduct(id){
   const qty = Math.max(1, parseInt($('#qty-'+id)?.value||'1',10));
@@ -1503,6 +1658,10 @@ async function openQaVenta(productoId, cantidadInicial = 1){
     openModal(`
       <h3>Registrar venta</h3>
       <p class="modal-sub">Descuenta el stock y suma el ingreso a caja con su forma de pago.</p>
+      <div class="field"><label>Buscar producto</label>
+        <input id="qa-ven-buscar" type="search" maxlength="60" placeholder="Escribe: galleta, agua, chocolate…" autocomplete="off">
+      </div>
+      <div class="ven-lista" id="qa-ven-lista"></div>
       <div class="modal-grid">
         <div class="field"><label>Producto</label>
           <select id="qa-ven-producto">${vendibles.map(p=>`<option value="${p.id}" data-precio="${p.precio}" data-stock="${p.stock}">${escapeHTML(p.nombre)} · ${money(p.precio)} (stock ${p.stock})</option>`).join('')}</select>
@@ -1523,6 +1682,26 @@ async function openQaVenta(productoId, cantidadInicial = 1){
     const cobro = crearCobro($('#qa-ven-cobro'), { total: totalActual(), comprobante: 'ninguno' });
     $('#modal-cancel').onclick = closeModal;
     ['#qa-ven-cantidad','#qa-ven-producto'].forEach(s => $(s).addEventListener(s.endsWith('producto') ? 'change' : 'input', ()=> cobro.setTotal(totalActual())));
+
+    // Buscador: tarjetas tocables con los productos que coinciden (sin tildes ni mayúsculas).
+    const pintarLista = ()=>{
+      const q = normalizarTexto($('#qa-ven-buscar').value);
+      const hits = q ? vendibles.filter(p=> normalizarTexto(`${p.nombre} ${p.categoria||''}`).includes(q)) : [];
+      $('#qa-ven-lista').innerHTML = !q ? '' : hits.length
+        ? hits.slice(0, 12).map(p=>`<button type="button" class="ven-item ${p.id===$('#qa-ven-producto').value?'sel':''}" data-id="${p.id}"><b>${escapeHTML(p.nombre)}</b><small>${money(p.precio)} · stock ${p.stock}</small></button>`).join('')
+        : '<p class="empty-note">No hay productos con ese nombre.</p>';
+      $$('#qa-ven-lista .ven-item').forEach(b=> b.onclick = ()=>{
+        $('#qa-ven-producto').value = b.dataset.id;
+        cobro.setTotal(totalActual()); pintarLista();
+        $('#qa-ven-cantidad').focus();
+      });
+    };
+    $('#qa-ven-buscar').addEventListener('input', ()=>{
+      pintarLista();
+      const primero = $('#qa-ven-lista .ven-item');
+      if (primero) { $('#qa-ven-producto').value = primero.dataset.id; cobro.setTotal(totalActual()); pintarLista(); }
+    });
+    if (!productoId) setTimeout(()=> $('#qa-ven-buscar')?.focus(), 50);
     $('#qa-ven-ok').onclick = async ()=>{
       const cantidad = parseInt($('#qa-ven-cantidad').value||'1', 10);
       const op = $('#qa-ven-producto').selectedOptions[0];
@@ -1721,19 +1900,23 @@ async function renderEmpleados(){
     `;
 
     animarKpis($('#kpi-empleados'));
-    $('#tbl-empleados').innerHTML = logs.map(l=>`
+    $('#tbl-empleados').innerHTML = logs.map(l=>{
+      const enCurso = l.via_qr && !l.hora_salida;
+      const conIncidente = /Incidentes:/.test(l.notas||'');
+      return `
       <tr>
         <td>${fmtDate(l.fecha)}</td>
         <td>${escapeHTML(l.empleado)}</td>
         <td>${escapeHTML(l.hora_ingreso||'—')}</td>
-        <td>${escapeHTML(l.hora_salida||'—')}</td>
+        <td>${enCurso ? '<span class="pill pill-warn">Trabajando…</span>' : escapeHTML(l.hora_salida||'—')}</td>
         <td>${l.horas!=null ? l.horas.toFixed(2)+' h' : '—'}</td>
-        <td><span class="pill pill-ok">${l.habitaciones} habitación(es)</span></td>
-        <td>${escapeHTML(l.notas||'—')}</td>
-        <td>${escapeHTML(l.registrado_por)}</td>
+        <td>${enCurso ? '—' : `<span class="pill pill-ok">${l.habitaciones} habitación(es)</span>`}</td>
+        <td class="${conIncidente ? 'nota-incidente' : ''}">${escapeHTML(l.notas||'—')}</td>
+        <td>${l.via_qr ? `<span class="pill">${icon('check', 12)} QR</span>` : escapeHTML(l.registrado_por)}</td>
         <td>${session.role==='admin' ? `<button class="btn btn-sm btn-danger" data-emp-del="${l.id}">Eliminar</button>` : ''}</td>
-      </tr>
-    `).join('') || `<tr><td colspan="9" class="empty-note">Aún no hay jornadas registradas.</td></tr>`;
+      </tr>`;
+    }).join('') || `<tr><td colspan="9" class="empty-note">Aún no hay jornadas registradas.</td></tr>`;
+    renderQrLimpieza();
 
     $$('button[data-emp-del]').forEach(btn=> btn.addEventListener('click', async ()=>{
       const ok = await confirmDialog({ title:'¿Eliminar este registro?', message:'La jornada se borrará del historial del colaborador.', confirmText:'Sí, eliminar' });
@@ -1751,6 +1934,46 @@ async function renderEmpleados(){
     });
   }catch(err){ showError(err); }
 }
+
+/* ---------- QR único de la jornada de limpieza (solo admin) ---------- */
+let qrLimpiezaUrl = '';
+async function renderQrLimpieza(){
+  const block = $('#qr-limpieza-block');
+  block.classList.toggle('hidden', session.role !== 'admin');
+  if(session.role !== 'admin') return;
+  try{
+    const { token } = await api('/employees/qr');
+    qrLimpiezaUrl = `${location.origin}/limpieza?k=${encodeURIComponent(token)}`;
+    $('#qr-limpieza-img').innerHTML = QR.svg(qrLimpiezaUrl, { size: 220 });
+    const local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
+    $('#qr-aviso').innerHTML = local
+      ? `Ojo: abriste el panel desde <b>${escapeHTML(location.host)}</b>. Este QR solo funciona en celulares conectados al mismo wifi. Para que funcione desde cualquier lugar, imprímelo entrando al panel por la dirección de internet del hostal.`
+      : `Enlace: <code>${escapeHTML(qrLimpiezaUrl.replace(/k=.*/, 'k=…'))}</code>`;
+  }catch(err){ showError(err); }
+}
+$('#btn-qr-imprimir').addEventListener('click', ()=>{
+  if(!qrLimpiezaUrl) return;
+  const w = window.open('', '_blank', 'width=600,height=750');
+  if(!w){ toast('Permite las ventanas emergentes para imprimir', true); return; }
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>QR de limpieza</title>
+    <style>body{font-family:system-ui,sans-serif;text-align:center;padding:30px;color:#241811}h1{margin:0 0 6px;font-size:28px}p{font-size:18px;margin:6px 0}.qr{margin:24px auto}</style></head>
+    <body><h1>Hostal Dorado</h1><p><b>Jornada de limpieza</b></p>
+    <div class="qr">${QR.svg(qrLimpiezaUrl, { size: 380 })}</div>
+    <p>Escanea con la cámara del celular<br><b>al llegar</b> y <b>al irte</b>.</p></body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(()=> w.print(), 300);
+});
+$('#btn-qr-copiar').addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText(qrLimpiezaUrl); toast('Enlace copiado', 'success'); }
+  catch(_){ toast('No se pudo copiar el enlace', true); }
+});
+$('#btn-qr-nuevo').addEventListener('click', async ()=>{
+  const ok = await confirmDialog({ title:'¿Generar un QR nuevo?', message:'El QR impreso que ya tienen dejará de funcionar y tendrás que imprimir el nuevo. Úsalo solo si el QR se perdió o alguien de fuera lo tiene.', confirmText:'Sí, generar nuevo' });
+  if(!ok) return;
+  try{ await api('/employees/qr/regenerar', { method:'POST' }); await renderQrLimpieza(); toast('QR nuevo generado — imprímelo y reemplaza el anterior', 'success'); }
+  catch(err){ showError(err); }
+});
 
 $('#btn-add-emp')?.addEventListener('click', async ()=>{
   if(session.role!=='admin'){ toast('Solo el administrador registra jornadas de limpieza', true); return; }

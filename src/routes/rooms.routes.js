@@ -27,6 +27,35 @@ router.post('/',
   ctrl.create
 );
 
+router.post('/estado-masivo',
+  requireRole('admin', 'recepcion'),
+  [
+    body('ids').isArray({ min: 1, max: 100 }).withMessage('Elige al menos una habitación.'),
+    body('ids.*').isString().isLength({ max: 64 }),
+    body('estado').isIn(['libre', 'limpieza', 'mantenimiento']).withMessage('Estado inválido.'),
+  ],
+  validate,
+  ctrl.estadoMasivo
+);
+
+router.post('/:id/mover',
+  requireRole('admin', 'recepcion'),
+  [body('destino_id').isString().notEmpty().withMessage('Elige la habitación destino.')],
+  validate,
+  ctrl.mover
+);
+
+router.post('/:id/cancelar',
+  requireRole('admin', 'recepcion'),
+  [
+    body('motivo').trim().notEmpty().withMessage('Escribe el motivo de la cancelación.').isLength({ max: 200 }),
+    body('monto_devolver').optional({ values: 'null' }).isFloat({ gt: 0, max: 100000 }).withMessage('Monto a devolver inválido.'),
+    body('metodo_devolucion').optional().isIn(['Efectivo', 'Yape', 'Plin', 'Tarjeta', 'Transferencia']).withMessage('Forma de devolución inválida.'),
+  ],
+  validate,
+  ctrl.cancelar
+);
+
 router.patch('/:id',
   requireRole('admin', 'recepcion'),
   [

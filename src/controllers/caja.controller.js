@@ -101,7 +101,7 @@ function calcular(desde, hasta, fondoInicial, efectivoContado, userId) {
       categorias.egresos += m.monto;
     }
     return {
-      hora: m.created_at, concepto: m.concepto, tipo: m.tipo, monto: r2(m.monto),
+      id: m.id, hora: m.created_at, concepto: m.concepto, tipo: m.tipo, monto: r2(m.monto),
       usuario: m.usuario || '—', pagos: ps,
     };
   });

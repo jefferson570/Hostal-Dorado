@@ -121,6 +121,8 @@ app.use('/api/users', usersRouter);
 app.use('/api/ajustes', ajustesRouter);
 // Rutas públicas (sitio web): SIN auth, solo disponibilidad y pre-reservas.
 app.use('/api/public', publicRoutes);
+// Celular de limpieza (QR): sin login, protegido por la clave del QR.
+app.use('/api/limpieza', require('./src/routes/limpieza.routes'));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 // Cualquier otra ruta /api (con cualquier método) → 404 en JSON.
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
@@ -147,7 +149,7 @@ app.get('/.well-known/security.txt', (req, res) => {
 const PAGINAS_PUBLICAS = ['/', '/privacidad', '/cookies', '/terminos', '/seguridad'];
 const baseUrl = req => `${req.protocol}://${req.get('host')}`;
 app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /panel\nDisallow: /api/\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`);
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /panel\nDisallow: /limpieza\nDisallow: /api/\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`);
 });
 app.get('/sitemap.xml', (req, res) => {
   const urls = PAGINAS_PUBLICAS.map(p => `  <url><loc>${baseUrl(req)}${p}</loc></url>`).join('\n');
@@ -159,6 +161,8 @@ app.get(/^\/(privacidad|cookies|terminos|seguridad)\/?$/, (req, res) => {
   res.sendFile(path.join(SITIO, `${req.params[0]}.html`));
 });
 app.get(/^\/panel(\/.*)?$/, (req, res) => res.sendFile(path.join(PANEL, 'index.html')));
+// Cuestionario de la jornada de limpieza (lo abre el QR desde el celular).
+app.get(/^\/limpieza\/?$/, (req, res) => res.sendFile(path.join(PANEL, 'limpieza.html')));
 // Enlaces antiguos a /sitio siguen funcionando.
 app.get(/^\/sitio\/?$/, (req, res) => res.redirect(301, '/'));
 

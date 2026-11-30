@@ -235,6 +235,11 @@ for (const ddl of [
   `ALTER TABLE stays ADD COLUMN pagado INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE stays ADD COLUMN noches_pagadas INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE stays ADD COLUMN metodo_pago TEXT`,
+  // Estancia anulada (check-in por error o el huésped se fue sin quedarse).
+  `ALTER TABLE stays ADD COLUMN cancelada INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE stays ADD COLUMN motivo_cancelacion TEXT`,
+  // Jornadas marcadas por la señora de limpieza desde el QR (celular).
+  `ALTER TABLE staff_logs ADD COLUMN via_qr INTEGER NOT NULL DEFAULT 0`,
 ]) {
   try { db.prepare(ddl).run(); } catch (_) { /* columna ya existente */ }
 }

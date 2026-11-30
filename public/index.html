@@ -184,7 +184,10 @@
         <div class="section-block">
           <h3>
             Mapa de habitaciones
-            <button class="btn btn-gold btn-sm" id="btn-add-room">+ Agregar habitación</button>
+            <span class="h3-btns">
+              <button class="btn btn-sm" id="btn-cambio-masivo" title="Marcar varias habitaciones como libres, en limpieza o en mantenimiento a la vez">Cambio rápido de estado</button>
+              <button class="btn btn-gold btn-sm" id="btn-add-room">+ Agregar habitación</button>
+            </span>
           </h3>
           <div class="filter-row">
             <div class="form-field" style="flex:1;min-width:170px;">
@@ -422,6 +425,12 @@
         </div>
         <div class="section-block">
           <h3>Catálogo y stock</h3>
+          <div class="filter-row">
+            <div class="form-field" style="flex:1;min-width:200px;">
+              <label>Buscar producto</label>
+              <input type="search" id="inv-buscar" maxlength="60" placeholder="Ej. galleta, agua, snack…" autocomplete="off">
+            </div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Producto</th><th>Categoría</th><th>Stock</th><th>Precio / Costo</th><th>Vender</th><th></th></tr></thead>
@@ -462,6 +471,26 @@
               <input type="text" id="emp-notas" maxlength="500" placeholder="Opcional">
             </div>
             <button class="btn btn-gold" id="btn-add-emp">Registrar</button>
+          </div>
+        </div>
+        <div class="section-block hidden" id="qr-limpieza-block">
+          <h3>QR de limpieza <span class="h3-note">La señora de limpieza lo escanea al llegar y al irse</span></h3>
+          <div class="qr-limpieza">
+            <div class="qr-box" id="qr-limpieza-img"></div>
+            <div class="qr-info">
+              <ol class="qr-pasos">
+                <li><b>Imprime</b> este QR y pégalo en un lugar fijo del hostal (ej. junto a la lavandería).</li>
+                <li>Al <b>llegar</b>, ella lo escanea con la cámara del celular y toca <b>“Marcar mi ingreso”</b>.</li>
+                <li>Al <b>irse</b>, lo escanea otra vez: marca las habitaciones que limpió, escribe si hubo incidentes y toca <b>“Marcar mi salida”</b>.</li>
+                <li>Todo aparece aquí abajo, en <b>una sola línea</b> por día en el historial.</li>
+              </ol>
+              <p class="modal-note" id="qr-aviso"></p>
+              <div class="qr-botones">
+                <button class="btn btn-gold btn-sm" id="btn-qr-imprimir">Imprimir QR</button>
+                <button class="btn btn-sm" id="btn-qr-copiar">Copiar enlace</button>
+                <button class="btn btn-sm btn-danger" id="btn-qr-nuevo" title="El QR anterior deja de funcionar">Generar QR nuevo</button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="section-block">
@@ -586,6 +615,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="/socket.io/socket.io.js"></script>
+<script src="/js/qr.js"></script>
 <script src="/js/api.js"></script>
 <script src="/js/app.js"></script>
 <script src="/js/caja.js"></script>

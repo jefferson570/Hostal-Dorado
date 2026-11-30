@@ -723,3 +723,32 @@ td small{white-space:nowrap;}
 /* Usuarios */
 .usr-cell{display:flex;align-items:center;gap:10px;}
 .usr-av{width:32px;height:32px;border-radius:50%;background:var(--gold-grad);color:var(--walnut-900);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;flex-shrink:0;}
+
+/* ===== Mejoras: cambio de habitación, cambio rápido, buscador, QR de limpieza ===== */
+.h3-btns{display:inline-flex;gap:8px;flex-wrap:wrap;}
+.room-extra-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px;padding-top:14px;border-top:1px dashed var(--cream-200);}
+.check-line{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;color:var(--ink-900);margin:10px 0;cursor:pointer;}
+.check-line input{margin-top:2px;width:16px;height:16px;accent-color:var(--ok);}
+.cm-atajos{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 12px;}
+.cm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;max-height:46vh;overflow:auto;padding:2px;}
+.cm-room{border:2px solid var(--cream-200);background:var(--paper);border-radius:var(--radius-m);padding:10px 4px;font-weight:700;font-size:15px;color:var(--ink-900);cursor:pointer;transition:all .15s var(--ease);}
+.cm-room small{display:block;font-size:10.5px;font-weight:500;color:var(--ink-600);}
+.cm-room.est-limpieza{background:var(--warn-bg);border-color:#E3C77E;}
+.cm-room.est-mantenimiento{background:var(--danger-bg);border-color:#E6B3B3;}
+.cm-room.est-libre{background:var(--ok-bg);border-color:#A9D3BC;}
+.cm-room.sel{background:var(--walnut-900);border-color:var(--walnut-900);color:var(--gold-light);transform:translateY(-1px);}
+.cm-room.sel small{color:var(--cream-200);}
+.ven-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:-4px 0 12px;}
+.ven-lista:empty{display:none;}
+.ven-item{text-align:left;border:1.5px solid var(--cream-200);background:var(--paper);border-radius:var(--radius-m);padding:9px 11px;cursor:pointer;color:var(--ink-900);}
+.ven-item b{display:block;font-size:13.5px;}
+.ven-item small{color:var(--ink-600);font-size:12px;}
+.ven-item:hover{border-color:var(--gold);}
+.ven-item.sel{border-color:var(--gold-deep);background:var(--gold-dim);}
+.link-corregir{display:block;margin-top:4px;background:none;border:0;padding:0;color:var(--gold-deep);font-size:11.5px;font-weight:600;text-decoration:underline;cursor:pointer;}
+.nota-incidente{color:var(--danger);font-weight:600;}
+.qr-limpieza{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;}
+.qr-box{background:#fff;border:1px solid var(--cream-200);border-radius:var(--radius-m);padding:10px;line-height:0;}
+.qr-info{flex:1;min-width:240px;}
+.qr-pasos{margin:0 0 10px;padding-left:20px;line-height:1.6;font-size:13.5px;}
+.qr-botones{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}

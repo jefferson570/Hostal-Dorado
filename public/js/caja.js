@@ -293,9 +293,11 @@ async function renderCaja(){
       <tr>
         <td>${fmtDateTime(m.hora).split(' · ')[1]}</td>
         <td>${escapeHTML(m.concepto)}<small class="td-sub">${escapeHTML(m.usuario)}</small></td>
-        <td>${pagosHTML(m.pagos)}</td>
+        <td>${pagosHTML(m.pagos)}${m.id ? `<button class="link-corregir" data-corregir="${m.id}" title="¿Se equivocaron de método (Yape/Efectivo…)?">Corregir</button>` : ''}</td>
         <td class="${m.tipo === 'ingreso' ? 'amount-in' : 'amount-out'}">${m.tipo === 'ingreso' ? '+' : '−'}${money(m.monto)}</td>
       </tr>`).join('') || `<tr><td colspan="4" class="empty-note">Aún no hay movimientos en este turno.</td></tr>`;
+    const movPorId = Object.fromEntries(movs.filter(m => m.id).map(m => [m.id, m]));
+    $$('#tbl-caja-movs [data-corregir]').forEach(b => b.onclick = () => abrirCorregirPago(movPorId[b.dataset.corregir]));
 
     $('#tbl-cierres').innerHTML = cierres.map(c => {
       const d = c.diferencia;
@@ -314,6 +316,56 @@ async function renderCaja(){
 
     renderComprobantes();
   }catch(err){ showError(err); }
+}
+
+/**
+ * Corregir la forma de pago de un movimiento ya registrado (p. ej. se
+ * puso Efectivo y en realidad pagó con Yape). El monto no cambia.
+ * mov = { id, concepto, monto, pagos:[{metodo, monto}] }
+ */
+function abrirCorregirPago(mov){
+  const actual = mov.pagos && mov.pagos.length ? mov.pagos : [{ metodo: mov.metodo, monto: mov.monto }];
+  const esMixto = actual.length > 1;
+  openModal(`
+    <h3>Corregir forma de pago</h3>
+    <p class="modal-sub">${escapeHTML(mov.concepto)} · <b>${money(mov.monto)}</b></p>
+    <p class="modal-note">Registrado como: ${pagosHTML(actual, true)}</p>
+    <div class="field"><label>¿Cómo se pagó realmente?</label>
+      <div class="pill-group" id="cp-metodos">
+        ${[...METODOS, 'Mixto'].map(m => `<button type="button" class="pill-btn ${(!esMixto && actual[0].metodo === m) || (esMixto && m === 'Mixto') ? 'active' : ''}" data-m="${m}">${m}</button>`).join('')}
+      </div>
+    </div>
+    <div class="modal-grid ${esMixto ? '' : 'hidden'}" id="cp-mixto">
+      ${METODOS.map(m => `<div class="field"><label>${m} (S/)</label><input type="number" min="0" step="0.10" data-cp="${m}" value="${(actual.find(p => p.metodo === m)?.monto || 0) || ''}"></div>`).join('')}
+    </div>
+    <p class="field-error" id="cp-error"></p>
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Cancelar</button>
+      <button class="btn btn-gold" id="cp-ok">${icon('check', 15)} Guardar corrección</button>
+    </div>`);
+  let elegido = esMixto ? 'Mixto' : actual[0].metodo;
+  $$('#cp-metodos .pill-btn').forEach(b => b.onclick = () => {
+    elegido = b.dataset.m;
+    $$('#cp-metodos .pill-btn').forEach(x => x.classList.toggle('active', x === b));
+    $('#cp-mixto').classList.toggle('hidden', elegido !== 'Mixto');
+  });
+  $('#modal-cancel').onclick = closeModal;
+  $('#cp-ok').onclick = async () => {
+    let pagos;
+    if (elegido === 'Mixto') {
+      pagos = $$('#cp-mixto [data-cp]').map(i => ({ metodo: i.dataset.cp, monto: r2(parseFloat(i.value) || 0) })).filter(p => p.monto > 0);
+      const suma = r2(pagos.reduce((a, p) => a + p.monto, 0));
+      if (Math.abs(suma - r2(mov.monto)) > 0.009) {
+        $('#cp-error').textContent = `Los montos suman ${money(suma)} y deben sumar ${money(mov.monto)}.`;
+        $('#cp-error').classList.add('show'); return;
+      }
+    } else pagos = [{ metodo: elegido, monto: r2(mov.monto) }];
+    try {
+      await api(`/finance/${mov.id}/pagos`, { method: 'PATCH', body: { pagos } });
+      closeModal(); renderAll();
+      toast('Forma de pago corregida', 'success');
+    } catch (err) { showError(err); }
+  };
 }
 
 async function renderComprobantes(){
