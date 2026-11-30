@@ -846,14 +846,33 @@ async function openRoomModal(id){
           $('#ci-telefono').value = match.telefono || '';
           $('#ci-procedencia').value = match.procedencia || '';
           $('#ci-destino').value = match.destino || '';
+          $('#ci-doc-found').textContent = 'Huésped que ya se hospedó antes — datos autocompletados.';
           $('#ci-doc-found').classList.remove('hidden');
           toast('Huésped encontrado — datos autocompletados', 'success');
-        } else {
-          $('#ci-doc-found').classList.add('hidden');
-          toast('No hay huéspedes anteriores con ese documento, completa sus datos');
+          return;
         }
+        $('#ci-doc-found').classList.add('hidden');
+        // No está en el hostal: si es DNI, se consulta en RENIEC.
+        if ($('#ci-tipo-doc').value !== 'DNI') { toast('No hay huéspedes anteriores con ese documento, completa sus datos'); return; }
+        if (!/^\d{8}$/.test(numero)) { toast('El DNI debe tener 8 dígitos', true); return; }
+        const btn = $('#ci-buscar-doc'); btn.disabled = true; btn.textContent = 'Consultando…';
+        try{
+          const p = await api(`/guests/dni/${numero}`);
+          $('#ci-nombres').value = p.nombres;
+          $('#ci-apellidos').value = p.apellidos;
+          $('#ci-nacionalidad').value = 'Peruana';
+          $('#ci-doc-found').textContent = 'Datos confirmados con RENIEC — completa teléfono y procedencia.';
+          $('#ci-doc-found').classList.remove('hidden');
+          toast(`RENIEC: ${p.nombres} ${p.apellidos}`, 'success');
+        }catch(err){
+          toast(err.message || 'No se pudo consultar el DNI, completa los datos a mano', true);
+        }finally{ btn.disabled = false; btn.textContent = 'Buscar'; }
       }catch(err){ showError(err); }
     };
+    // Al terminar de escribir los 8 dígitos del DNI, busca solo.
+    $('#ci-num-doc').addEventListener('input', e=>{
+      if ($('#ci-tipo-doc').value === 'DNI' && /^\d{8}$/.test(e.target.value.trim()) && !$('#ci-nombres').value) $('#ci-buscar-doc').click();
+    });
     $('#modal-checkin').onclick = async ()=>{
       const payload = {
         tipo_documento: $('#ci-tipo-doc').value,

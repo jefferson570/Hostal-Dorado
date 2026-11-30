@@ -36,4 +36,40 @@ function history(req, res) {
   res.json({ guest, stays });
 }
 
-module.exports = { list, history };
+/**
+ * GET /api/guests/dni/:numero — consulta el DNI en RENIEC (a través de
+ * Decolecta) para autocompletar nombres y apellidos en el check-in.
+ * El token se guarda SOLO en el servidor (variable DNI_API_TOKEN): el
+ * navegador nunca lo ve. Si no está configurado, responde 503 y el
+ * panel sigue funcionando como antes (datos escritos a mano).
+ */
+async function consultarDni(req, res) {
+  const numero = String(req.params.numero || '');
+  if (!/^\d{8}$/.test(numero)) return res.status(400).json({ error: 'El DNI debe tener exactamente 8 dígitos.' });
+  const token = process.env.DNI_API_TOKEN;
+  if (!token) return res.status(503).json({ error: 'La consulta de DNI no está activada (falta DNI_API_TOKEN en el servidor).' });
+
+  try {
+    const r = await fetch(`https://api.decolecta.com/v1/reniec/dni?numero=${numero}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 || r.status === 403) {
+      return res.status(502).json({ error: 'El token de la consulta de DNI no es válido o se acabaron las consultas del plan.' });
+    }
+    if (!r.ok || !d.first_name) {
+      return res.status(404).json({ error: 'RENIEC no devolvió datos para ese DNI. Revisa el número o escribe los datos a mano.' });
+    }
+    res.json({
+      numero_documento: d.document_number || numero,
+      nombres: String(d.first_name).trim(),
+      apellidos: [d.first_last_name, d.second_last_name].filter(Boolean).join(' ').trim(),
+      fuente: 'RENIEC',
+    });
+  } catch (e) {
+    res.status(504).json({ error: 'No se pudo consultar RENIEC ahora (sin respuesta). Intenta de nuevo o escribe los datos a mano.' });
+  }
+}
+
+module.exports = { list, history, consultarDni };
