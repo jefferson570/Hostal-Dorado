@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ilustración de la habitación familiar: dos camas y ventana con vista al volcán Misti al atardecer">
+<defs>
+  <linearGradient id="f-cielo" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3B2A6B"/><stop offset=".35" stop-color="#C2477A"/><stop offset=".7" stop-color="#FF8A3D"/><stop offset="1" stop-color="#FFD27A"/>
+  </linearGradient>
+  <linearGradient id="f-misti" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#7A4E8C"/><stop offset="1" stop-color="#3C2448"/>
+  </linearGradient>
+  <linearGradient id="f-pared" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFF4E2"/><stop offset="1" stop-color="#F1DDBD"/>
+  </linearGradient>
+  <linearGradient id="f-piso" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#A86A3F"/><stop offset="1" stop-color="#6B3F22"/>
+  </linearGradient>
+  <linearGradient id="f-oro" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFE7A0"/><stop offset=".5" stop-color="#E8B634"/><stop offset="1" stop-color="#B8861A"/>
+  </linearGradient>
+  <linearGradient id="f-manta1" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FF7A45"/><stop offset="1" stop-color="#D94A2B"/>
+  </linearGradient>
+  <linearGradient id="f-manta2" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1FA39A"/><stop offset="1" stop-color="#127369"/>
+  </linearGradient>
+  <linearGradient id="f-madera" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#5C3B25"/><stop offset="1" stop-color="#3A2416"/>
+  </linearGradient>
+  <radialGradient id="f-luz" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#FFE29A" stop-opacity=".85"/><stop offset="1" stop-color="#FFE29A" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="f-sol" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#FFF3C4"/><stop offset=".4" stop-color="#FFD36B" stop-opacity=".9"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="f-calido" cx=".5" cy=".3" r=".8">
+    <stop offset="0" stop-color="#FFB45A" stop-opacity=".35"/><stop offset="1" stop-color="#FFB45A" stop-opacity="0"/>
+  </radialGradient>
+  <clipPath id="f-vent"><path d="M300 90 h200 v170 h-200 z"/></clipPath>
+</defs>
+
+<!-- pared de sillar -->
+<rect width="800" height="600" fill="url(#f-pared)"/>
+<g stroke="#E6CFA8" stroke-width="2" opacity=".55">
+  <path d="M0 70 H800 M0 140 H800 M0 210 H800 M0 280 H800 M0 350 H800"/>
+  <path d="M120 0 V70 M330 70 V140 M560 0 V70 M700 70 V140 M80 140 V210 M260 210 V280 M640 140 V210 M720 280 V350 M180 280 V350"/>
+</g>
+
+<!-- ventana con atardecer sobre el Misti -->
+<g clip-path="url(#f-vent)">
+  <rect x="300" y="90" width="200" height="170" fill="url(#f-cielo)"/>
+  <circle cx="440" cy="190" r="70" fill="url(#f-sol)"/>
+  <circle cx="440" cy="190" r="18" fill="#FFF1B8"/>
+  <path d="M300 260 L360 200 Q380 178 398 172 Q408 168 418 172 Q436 180 456 200 L520 260 Z" fill="url(#f-misti)"/>
+  <path d="M398 172 Q408 168 418 172 L428 182 L420 180 L412 186 L404 180 L392 184 Z" fill="#FFF6EC"/>
+  <path d="M280 260 L330 228 L370 260 Z" fill="#4E2E5A" opacity=".8"/>
+  <path d="M450 260 L500 232 L540 260 Z" fill="#4E2E5A" opacity=".8"/>
+  <path d="M325 125 q8 -6 16 0 q8 -6 16 0" stroke="#FFF6EC" stroke-width="2" fill="none" opacity=".9"/>
+</g>
+<path d="M300 90 h200 v170 h-200 z" fill="none" stroke="url(#f-madera)" stroke-width="10"/>
+<path d="M400 90 v170 M300 175 h200" stroke="url(#f-madera)" stroke-width="5"/>
+<!-- cortinas -->
+<path d="M270 74 q20 100 0 200 h28 q12 -100 0 -200 z" fill="#E8B634"/>
+<path d="M530 74 q-20 100 0 200 h-28 q-12 -100 0 -200 z" fill="#E8B634"/>
+<rect x="258" y="66" width="284" height="10" rx="5" fill="url(#f-madera)"/>
+<rect width="800" height="600" fill="url(#f-calido)"/>
+
+<!-- cuadros -->
+<rect x="96" y="110" width="110" height="80" rx="4" fill="url(#f-oro)"/>
+<rect x="104" y="118" width="94" height="64" fill="#2E6E8E"/>
+<path d="M104 182 l30 -30 l18 16 l22 -26 l24 40 z" fill="#FFD27A"/>
+<rect x="594" y="112" width="110" height="80" rx="4" fill="url(#f-oro)"/>
+<rect x="602" y="120" width="94" height="64" fill="#C2477A"/>
+<circle cx="650" cy="152" r="16" fill="#FFD27A"/>
+
+<!-- piso y alfombra -->
+<path d="M0 420 H800 V600 H0 Z" fill="url(#f-piso)"/>
+<g stroke="#8A5530" stroke-width="2" opacity=".6"><path d="M0 460 H800 M0 510 H800 M0 560 H800 M140 420 L110 600 M330 420 L320 600 M520 420 L540 600 M700 420 L740 600"/></g>
+<ellipse cx="400" cy="560" rx="300" ry="40" fill="#C2477A" opacity=".55"/>
+<ellipse cx="400" cy="560" rx="250" ry="28" fill="none" stroke="#FFD27A" stroke-width="4" opacity=".7"/>
+
+<!-- cama 1 -->
+<rect x="40" y="250" width="250" height="110" rx="14" fill="url(#f-madera)"/>
+<rect x="30" y="340" width="300" height="110" rx="12" fill="#FFF8EC"/>
+<path d="M30 372 h300 v66 a12 12 0 0 1 -12 12 h-276 a12 12 0 0 1 -12 -12 z" fill="url(#f-manta1)"/>
+<path d="M30 380 h300" stroke="#FFD27A" stroke-width="6"/>
+<path fill="#FFD27A" opacity=".85" d="M60 410 l10 -10 l10 10 l-10 10 z M110 410 l10 -10 l10 10 l-10 10 z M160 410 l10 -10 l10 10 l-10 10 z M210 410 l10 -10 l10 10 l-10 10 z M260 410 l10 -10 l10 10 l-10 10 z"/>
+<rect x="58" y="300" width="110" height="46" rx="20" fill="#FFFFFF"/>
+<rect x="182" y="300" width="110" height="46" rx="20" fill="#FFFFFF"/>
+<rect x="30" y="450" width="16" height="22" fill="#3A2416"/><rect x="314" y="450" width="16" height="22" fill="#3A2416"/>
+
+<!-- cama 2 -->
+<rect x="510" y="250" width="250" height="110" rx="14" fill="url(#f-madera)"/>
+<rect x="470" y="340" width="300" height="110" rx="12" fill="#FFF8EC"/>
+<path d="M470 372 h300 v66 a12 12 0 0 1 -12 12 h-276 a12 12 0 0 1 -12 -12 z" fill="url(#f-manta2)"/>
+<path d="M470 380 h300" stroke="#FFD27A" stroke-width="6"/>
+<path fill="#FFD27A" opacity=".85" d="M500 410 l10 -10 l10 10 l-10 10 z M550 410 l10 -10 l10 10 l-10 10 z M600 410 l10 -10 l10 10 l-10 10 z M650 410 l10 -10 l10 10 l-10 10 z M700 410 l10 -10 l10 10 l-10 10 z"/>
+<rect x="498" y="300" width="110" height="46" rx="20" fill="#FFFFFF"/>
+<rect x="622" y="300" width="110" height="46" rx="20" fill="#FFFFFF"/>
+<rect x="470" y="450" width="16" height="22" fill="#3A2416"/><rect x="754" y="450" width="16" height="22" fill="#3A2416"/>
+
+<!-- velador con lámpara -->
+<circle cx="400" cy="300" r="110" fill="url(#f-luz)"/>
+<rect x="352" y="340" width="96" height="100" rx="8" fill="url(#f-madera)"/>
+<rect x="362" y="370" width="76" height="4" rx="2" fill="#E8B634"/>
+<rect x="362" y="404" width="76" height="4" rx="2" fill="#E8B634"/>
+<rect x="394" y="300" width="12" height="40" fill="#B8861A"/>
+<path d="M368 300 L380 262 H420 L432 300 Z" fill="#FFE7A0" stroke="#E8B634" stroke-width="3"/>
+
+<!-- planta -->
+<path d="M240 520 q-20 -60 0 -90 q10 30 0 90 z M240 520 q-50 -40 -40 -80 q30 20 40 80 z M240 520 q40 -50 60 -60 q-10 40 -60 60 z" fill="#2E9E6B"/>
+<rect x="222" y="510" width="36" height="40" rx="6" fill="#D94A2B"/>
+<rect x="222" y="510" width="36" height="8" rx="4" fill="#FFD27A"/>
+</svg>

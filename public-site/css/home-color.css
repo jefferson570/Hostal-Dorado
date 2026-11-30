@@ -1,0 +1,167 @@
+/* ============================================================
+   HOSTAL EL DORADO — COLORES DEL ATARDECER E INTERACCIÓN
+   Se carga después de home.css, solo en index.html.
+   Oro como base + naranja volcán + magenta del cielo de Arequipa.
+   ============================================================ */
+:root{
+  --sunset:#FF7A2E;
+  --magenta:#C2477A;
+  --sunset-grad:linear-gradient(120deg,#FFE7A0 0%,#F2C744 28%,#FF9A3D 55%,#E85D75 80%,#F2C744 100%);
+}
+body.home .hero h1 em,body.home .hero h1 em .w > span{background:var(--sunset-grad);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;}
+.scroll-progress span,.intro-bar span{background:linear-gradient(90deg,#F2C744,#FF7A2E,#E85D75);}
+body.home .header-cta,body.home .btn-buscar{background:linear-gradient(120deg,#FFE08A,#F2C744 40%,#FF9A3D 100%);background-size:200% 100%;}
+.eyebrow::before{height:2px;background:linear-gradient(90deg,var(--sunset),var(--gold));opacity:1;}
+.marquee{background:linear-gradient(90deg,#1A0F09,#3A1E12 30%,#5A2A1A 50%,#3A1E12 70%,#1A0F09);}
+.marquee span:nth-child(3n+1)::after{color:#FF9A3D;}
+.marquee span:nth-child(3n+2)::after{color:#F2C744;}
+.marquee span:nth-child(3n)::after{color:#F08AA0;}
+
+/* Manchas de color que flotan detrás de las habitaciones */
+body.home #habitaciones{position:relative;isolation:isolate;}
+body.home #habitaciones::before{content:"";position:absolute;z-index:-1;inset:40px -10% 0;pointer-events:none;background:
+  radial-gradient(420px 320px at 8% 20%,rgba(255,154,61,.22),transparent 70%),
+  radial-gradient(460px 340px at 92% 55%,rgba(232,93,117,.16),transparent 70%),
+  radial-gradient(500px 300px at 40% 95%,rgba(242,199,68,.22),transparent 70%);
+  animation:manchas 18s ease-in-out infinite alternate;}
+@keyframes manchas{to{transform:translate3d(0,-30px,0) scale(1.06);}}
+@media (hover:hover) and (pointer:fine){
+  body.home .room-card-st:hover{box-shadow:0 30px 70px rgba(194,71,122,.18),0 0 0 2px rgba(255,154,61,.55);}
+}
+body.home .room-feats li:nth-child(3n+2){background:rgba(255,122,46,.12);color:#A4430F;}
+body.home .room-feats li:nth-child(3n){background:rgba(194,71,122,.1);color:#8E2D55;}
+body.home .steps li::before{-webkit-text-stroke-color:var(--sunset);}
+@media (hover:hover){body.home .steps li:hover::before{color:transparent;background:var(--sunset-grad);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-stroke-color:transparent;}}
+body.home .servicios{background:
+  radial-gradient(700px 420px at 90% 0%,rgba(255,122,46,.22),transparent 70%),
+  radial-gradient(600px 380px at 0% 100%,rgba(194,71,122,.2),transparent 70%),
+  linear-gradient(160deg,var(--walnut-900),var(--walnut-1000));}
+body.home .amen-list li:nth-child(3n+1) svg{stroke:#F2C744;}
+body.home .amen-list li:nth-child(3n+2) svg{stroke:#FF9A3D;}
+body.home .amen-list li:nth-child(3n) svg{stroke:#F08AA0;}
+body.home .gallery-section{background:radial-gradient(900px 500px at 80% 0%,rgba(255,122,46,.16),transparent 70%),var(--walnut-1000);}
+
+/* ---------- Logo animado ---------- */
+.logo-anim{display:block;overflow:visible;}
+.logo-anim .lg-rayos{transform-box:view-box;transform-origin:32px 28px;animation:rayos 24s linear infinite;}
+.logo-anim .lg-sol{transform-box:view-box;transform-origin:32px 28px;animation:solLatido 3.2s ease-in-out infinite;}
+.logo-anim .lg-halo{animation:haloLatido 3.2s ease-in-out infinite;}
+.logo-anim .lg-anillo{stroke-dasharray:100;stroke-dashoffset:0;}
+@keyframes rayos{to{transform:rotate(360deg);}}
+@keyframes solLatido{50%{transform:scale(1.1);}}
+@keyframes haloLatido{50%{opacity:.4;}}
+.brand .logo-anim{transition:transform .6s var(--ease-expo),filter .4s;}
+@media (hover:hover){
+  .brand:hover .logo-anim{transform:rotate(-12deg) scale(1.12);filter:drop-shadow(0 0 12px rgba(255,170,70,.7));}
+  .brand:hover .lg-rayos{animation-duration:3s;}
+}
+.logo-intro .lg-anillo{animation:anillo 1.4s var(--ease-expo) both;}
+.logo-intro .lg-linea{stroke-dasharray:40;animation:linea 1s .5s var(--ease-expo) both;}
+@keyframes anillo{from{stroke-dashoffset:100;}}
+@keyframes linea{from{stroke-dashoffset:40;}}
+.intro-inner .logo-anim{animation:introLogo 1.1s var(--ease-expo) both;filter:drop-shadow(0 0 28px rgba(255,154,61,.45));}
+.footer-brand .logo-anim{flex-shrink:0;}
+
+/* ---------- ¿A qué hora llegas? (interactivo) ---------- */
+.hora-section{padding-top:110px;}
+.hora-card{position:relative;overflow:hidden;border-radius:32px;color:#fff;min-height:480px;display:grid;isolation:isolate;box-shadow:0 30px 80px rgba(36,24,17,.25);}
+.hora-cielo{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0B0A1E 0%,#1C1640 55%,#3A2440 100%);transition:background 1s ease;}
+.hora-card[data-momento="manana"] .hora-cielo{background:linear-gradient(180deg,#5FA8D8 0%,#F7C58A 70%,#FFD9A0 100%);}
+.hora-card[data-momento="dia"] .hora-cielo{background:linear-gradient(180deg,#2F8FD0 0%,#7EC4EA 60%,#D9F0FA 100%);}
+.hora-card[data-momento="tarde"] .hora-cielo{background:linear-gradient(180deg,#3B2A6B 0%,#C2477A 45%,#FF8A3D 80%,#FFD27A 100%);}
+.hora-cielo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(180deg,rgba(15,9,5,0),rgba(15,9,5,.8));}
+.hora-estrellas{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 35%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 15%,#fff,transparent),radial-gradient(1px 1px at 75% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 12%,#fff,transparent),radial-gradient(1px 1px at 45% 40%,#fff,transparent),radial-gradient(1px 1px at 20% 8%,#fff,transparent),radial-gradient(1px 1px at 65% 25%,#fff,transparent);}
+.hora-card[data-momento="noche"] .hora-estrellas{opacity:.9;}
+.hora-astro{position:absolute;width:90px;height:90px;border-radius:50%;left:calc(var(--ax,50) * 1%);top:calc(var(--ay,30) * 1%);transform:translate(-50%,-50%);transition:left .5s var(--ease-expo),top .5s var(--ease-expo),background .8s,box-shadow .8s;background:radial-gradient(circle at 40% 40%,#FFF6C8,#FFC24A 60%,#FF8A3D);box-shadow:0 0 60px 20px rgba(255,194,74,.55);}
+.hora-card[data-momento="noche"] .hora-astro{background:radial-gradient(circle at 35% 35%,#FFFFFF,#E3E6F5 60%,#B9BEDA);box-shadow:0 0 50px 14px rgba(220,225,255,.35);}
+.hora-contenido{position:relative;padding:56px 56px 48px;display:flex;flex-direction:column;justify-content:flex-end;max-width:760px;}
+.hora-contenido h2{font-family:var(--font-display);font-size:clamp(36px,5vw,60px);font-weight:600;line-height:1.02;letter-spacing:-.02em;margin:0 0 8px;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.35);}
+.hora-ayuda{margin:0 0 26px;color:rgba(255,255,255,.9);font-size:17px;text-shadow:0 2px 12px rgba(0,0,0,.4);}
+.hora-resultado{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-bottom:22px;}
+.hora-resultado small{display:block;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.8);}
+.hora-resultado b{display:block;font-family:var(--font-display);font-size:clamp(48px,7vw,84px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.35);}
+.hora-resultado div:last-child b{color:#FFD36B;}
+.hora-resultado em{display:block;font-style:normal;font-size:14px;font-weight:600;color:rgba(255,255,255,.85);margin-top:4px;min-height:1.4em;}
+.hora-flecha{font-size:40px;color:#FFD36B;}
+.hora-barra{margin-bottom:26px;}
+#hora-rango{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:999px;background:linear-gradient(90deg,#1C1640 0%,#5FA8D8 25%,#7EC4EA 45%,#FF8A3D 75%,#1C1640 100%);outline:none;cursor:pointer;margin:0;}
+#hora-rango::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #F2C744;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:transform .2s var(--ease-expo);}
+#hora-rango:hover::-webkit-slider-thumb,#hora-rango:active::-webkit-slider-thumb{transform:scale(1.2);}
+#hora-rango::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:4px solid #F2C744;box-shadow:0 6px 20px rgba(0,0,0,.35);}
+#hora-rango:focus-visible{outline:2px solid #fff;outline-offset:6px;}
+.hora-marcas{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;font-weight:700;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;}
+.hora-btn{align-self:flex-start;border:none;border-radius:999px;padding:16px 26px;font-size:16px;font-weight:700;color:var(--walnut-900);background:linear-gradient(120deg,#FFE08A,#F2C744 40%,#FF9A3D);box-shadow:0 12px 30px rgba(255,154,61,.45);position:relative;overflow:hidden;transition:transform .2s var(--ease-expo),box-shadow .3s;}
+.hora-btn:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(255,154,61,.6);}
+.hora-btn:active{transform:scale(.97);}
+@media (max-width:560px){.hora-section{padding-left:16px;padding-right:16px;}.hora-contenido{padding:34px 22px 28px;}.hora-card{min-height:540px;border-radius:24px;}.hora-astro{width:64px;height:64px;}.hora-flecha{display:none;}.hora-btn{align-self:stretch;}}
+
+/* ---------- Visor de la galería ---------- */
+body.home .gallery-item{cursor:zoom-in;}
+.visor{padding:0;border:none;background:transparent;max-width:none;max-height:none;width:100vw;height:100vh;height:100dvh;margin:0;display:none;align-items:center;justify-content:center;color:#fff;}
+.visor[open]{display:flex;animation:fadeIn .25s ease;}
+.visor::backdrop{background:rgba(10,6,3,.92);}
+.visor-figura{margin:0;max-width:min(92vw,1300px);display:flex;flex-direction:column;align-items:center;gap:14px;}
+.visor-figura img{max-width:100%;max-height:80vh;border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.6);}
+.visor-figura img.entra{animation:visorIn .45s var(--ease-expo);}
+@keyframes visorIn{from{opacity:0;transform:scale(.94);}}
+.visor-figura figcaption{font-family:var(--font-display);font-size:24px;font-weight:600;}
+.visor-cerrar,.visor-nav{position:fixed;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background-color .2s,transform .2s var(--ease-expo);}
+.visor-cerrar{top:20px;right:20px;width:48px;height:48px;font-size:20px;}
+.visor-nav{top:50%;width:58px;height:58px;margin-top:-29px;font-size:34px;line-height:1;}
+.visor-prev{left:20px;}.visor-next{right:20px;}
+.visor-cerrar:hover,.visor-nav:hover{background:rgba(242,199,68,.3);transform:scale(1.08);}
+.visor :focus-visible{outline:2px solid #F2C744;outline-offset:3px;}
+@media (max-width:560px){.visor-nav{top:auto;bottom:24px;margin:0;}.visor-prev{left:calc(50% - 70px);}.visor-next{right:calc(50% - 70px);}}
+
+/* ---------- Onda al hacer clic ---------- */
+.onda{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,236,170,.55);transform:scale(0);animation:onda .65s var(--ease-out) forwards;}
+@keyframes onda{to{transform:scale(1);opacity:0;}}
+
+/* ---------- Luz que sigue al mouse en la portada ---------- */
+.hero-luz{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s ease;background:radial-gradient(520px circle at var(--hx,50%) var(--hy,50%),rgba(255,190,90,.24),transparent 60%);mix-blend-mode:screen;}
+@media (hover:hover) and (pointer:fine){.hero:hover .hero-luz{opacity:1;}}
+
+@media (prefers-reduced-motion: reduce){
+  .logo-anim .lg-rayos,.logo-anim .lg-sol,.logo-anim .lg-halo,body.home #habitaciones::before{animation:none !important;}
+  .hora-astro{transition:none;}
+}
+
+/* =================================================================
+   ESTILO «TYSHA»
+   ================================================================= */
+/* El fondo cambia de color suavemente al pasar de una sección a otra */
+body.home{background:var(--tono,#FAF6EE);transition:background-color 1.2s var(--ease-out);}
+
+/* Franja de cifras */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding-top:90px;padding-bottom:10px;}
+.stat{padding:8px 26px 10px;border-left:1px solid rgba(125,95,11,.25);}
+.stat:first-child{border-left:none;padding-left:0;}
+.stat b{display:flex;align-items:baseline;gap:6px;font-family:var(--font-display);font-weight:600;font-size:clamp(54px,7vw,96px);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;background:var(--sunset-grad);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;}
+.stat b i{font-style:italic;font-size:.42em;letter-spacing:0;}
+.stat small{display:block;margin-top:12px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-600);}
+@media (max-width:760px){.stats{grid-template-columns:1fr 1fr;row-gap:30px;padding-top:70px;}.stat:nth-child(3){border-left:none;padding-left:0;}}
+
+/* Fotos de las habitaciones: se destapan como una cortina y hacen zoom hacia atrás */
+.js-fx body.home .room-photo{clip-path:inset(100% 0 0 0 round 0);transition:clip-path 1.3s var(--ease-expo);transition-delay:calc(var(--d,0) * 120ms + 150ms);}
+.js-fx body.home .room-card-st.visto .room-photo{clip-path:inset(0 0 0 0 round 0);}
+.js-fx body.home .room-photo img{scale:1.35;transition:scale 1.8s var(--ease-expo),transform 1.2s var(--ease-expo),filter .6s ease;transition-delay:calc(var(--d,0) * 120ms + 150ms),0s,0s;}
+.js-fx body.home .room-card-st.visto .room-photo img{scale:1.06;}
+/* Galería: cada foto entra con cortina lateral */
+.js-fx body.home .gallery-item{clip-path:inset(0 100% 0 0);transition:clip-path 1.2s var(--ease-expo);}
+.js-fx body.home .gallery.visto .gallery-item{clip-path:inset(0 0 0 0);}
+.js-fx body.home .gallery.visto .gallery-item:nth-child(2){transition-delay:.1s;}
+.js-fx body.home .gallery.visto .gallery-item:nth-child(3){transition-delay:.2s;}
+.js-fx body.home .gallery.visto .gallery-item:nth-child(4){transition-delay:.3s;}
+.js-fx body.home .gallery.visto .gallery-item:nth-child(n+5){transition-delay:.4s;}
+/* Fotos de Facebook flotando */
+body.home .fb-feed img{will-change:translate;}
+
+/* Títulos de sección más grandes y con más aire, como en la referencia */
+body.home .section-head{max-width:760px;}
+body.home .section-head h2{font-size:clamp(40px,6.4vw,92px);letter-spacing:-.04em;line-height:.98;}
+
+@media (prefers-reduced-motion: reduce){
+  .js-fx body.home .room-photo,.js-fx body.home .gallery-item{clip-path:none !important;}
+  .js-fx body.home .room-photo img{scale:1;}
+  body.home{transition:none;}
+}

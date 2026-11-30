@@ -10,25 +10,26 @@
 /* EDITAR AQUÍ: foto, descripción y detalles de cada tipo de habitación.
    La clave es el "tipo" tal como está en el panel (sin tildes ni mayúsculas).
    Si la foto no existe todavía, se muestra la ilustración de respaldo. */
-const FOTOS = '/sitio/img/fotos/';
+/* Versiones con color y luz mejorados (los originales siguen en /img/fotos/) */
+const FOTOS = '/sitio/img/fotos/pro/';
 const HABITACIONES = {
   'estandar':        { foto: 'estandar.jpg',      ilus: 'estandar',      desc: 'Cama de dos plazas, baño privado con agua caliente y TV. Ideal para descansar después de recorrer la ciudad.', feats: ['2 plazas', 'Baño privado', 'TV cable'] },
   'estandar plus':   { foto: 'estandar-plus.jpg', ilus: 'estandar-plus', desc: 'Más espacio y un sofá: perfecta para estadías largas o viajes de trabajo.', feats: ['Más amplia', 'Sofá', 'Baño privado'] },
   'ducha electrica': { foto: 'ducha.jpg',         ilus: 'ducha',         desc: 'Cómoda y económica, con ducha eléctrica de agua caliente al instante.', feats: ['Económica', 'Ducha eléctrica', 'Baño privado'] },
   'suite':           { foto: 'suite.jpg',         ilus: 'suite',         desc: 'Nuestra habitación más completa: cama de dos plazas, sofá y sillón de descanso.', feats: ['2 plazas', 'Sofá', 'Premium'] },
-  'familiar':        { foto: 'familiar.jpg',      ilus: 'familiar',      desc: 'Dos camas para compartir en familia o con amigos, con todo el confort del hostal.', feats: ['2 camas', 'Hasta 4 personas', 'Baño privado'] },
+  'familiar':        { foto: 'familiar.jpg',      ilus: 'familiar-ilustracion',      desc: 'Dos camas para compartir en familia o con amigos, con todo el confort del hostal.', feats: ['2 camas', 'Hasta 4 personas', 'Baño privado'] },
   'departamento':    { foto: 'departamento.jpg',  ilus: 'departamento',  desc: 'Cocina equipada y ambiente independiente: como en casa, en plena Arequipa.', feats: ['Cocina equipada', 'Independiente', 'Estadías largas'] },
 };
 
 /* EDITAR AQUÍ: fotos de la galería «Así es el hostal». Las que no existan se omiten solas. */
 const GALERIA = [
-  { src: 'lobby.jpg',         alt: 'Sala de recepción con sofás y ventanales a la calle' },
-  { src: 'suite.jpg',         alt: 'Suite con cama de dos plazas, sofá y sillón de descanso' },
-  { src: 'estandar-plus.jpg', alt: 'Habitación amplia con sofá y cortinas' },
-  { src: 'estandar.jpg',      alt: 'Habitación con cama de dos plazas, televisor y escritorio' },
-  { src: 'departamento.jpg',  alt: 'Cocina equipada del departamento' },
-  { src: 'ducha.jpg',         alt: 'Habitación con repisas, televisor y baño propio' },
-  { src: 'pasillo.jpg',       alt: 'Pasillo con extintor y señalización de salida' },
+  { src: 'lobby.jpg',         titulo: 'Recepción',        alt: 'Sala de recepción con sofás y ventanales a la calle' },
+  { src: 'suite.jpg',         titulo: 'Suite',            alt: 'Suite con cama de dos plazas, sofá y sillón de descanso' },
+  { src: 'estandar-plus.jpg', titulo: 'Estándar Plus',    alt: 'Habitación amplia con sofá y cortinas' },
+  { src: 'estandar.jpg',      titulo: 'Estándar',         alt: 'Habitación con cama de dos plazas, televisor y escritorio' },
+  { src: 'departamento.jpg',  titulo: 'Departamento',     alt: 'Cocina equipada del departamento' },
+  { src: 'ducha.jpg',         titulo: 'Ducha eléctrica',  alt: 'Habitación con repisas, televisor y baño propio' },
+  { src: 'pasillo.jpg',       titulo: 'Pasillos',         alt: 'Pasillo con extintor y señalización de salida' },
 ];
 
 const normaliza = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -39,7 +40,9 @@ const fotoTipo = tipo => infoTipo(tipo).foto ? FOTOS + infoTipo(tipo).foto : ilu
 /* Si la foto real no carga, cae a la ilustración (sin handlers inline: la CSP los bloquea). */
 function conRespaldo(root){
   root.querySelectorAll('img[data-respaldo]').forEach(img => {
-    const fallar = () => { if (img.src.indexOf(img.dataset.respaldo) === -1) { img.src = img.dataset.respaldo; img.classList.add('is-ilus'); } };
+    const fallar = () => { if (img.src.indexOf(img.dataset.respaldo) === -1) {
+        img.src = img.dataset.respaldo; img.classList.add('is-ilus');
+      } };
     if (img.complete && img.naturalWidth === 0) fallar();
     else img.addEventListener('error', fallar, { once: true });
   });
@@ -117,6 +120,12 @@ fetch('/api/public/tarifario')
     img.src = FOTOS + g.src;
     fig.dataset.orden = i;
     fig.appendChild(img);
+    if (g.titulo){
+      const cap = document.createElement('figcaption');
+      cap.innerHTML = `<small>${String(i + 1).padStart(2, '0')} / ${String(GALERIA.length).padStart(2, '0')}</small>`;
+      cap.appendChild(document.createTextNode(g.titulo));
+      fig.appendChild(cap);
+    }
   });
   function ordenar(){
     Array.from(box.children).sort((a, b) => a.dataset.orden - b.dataset.orden).forEach(n => box.appendChild(n));
