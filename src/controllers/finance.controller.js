@@ -7,6 +7,7 @@ const nowISO = () => new Date().toISOString();
 const { hoy: today } = require('../utils/fechas');
 const { METODOS, r2, normalizarPagos, metodoResumen, registrarPagos, pagosPorMovimiento } = require('../utils/pagos');
 const { emitir, codigo } = require('../utils/comprobantes');
+const { corregirEnCierres } = require('./caja.controller');
 
 /**
  * GET /api/finance — historial de movimientos, más recientes primero,
@@ -169,8 +170,11 @@ function corregirPagos(req, res) {
   const mov = db.prepare('SELECT * FROM finance WHERE id = ?').get(req.params.id);
   if (!mov) return res.status(404).json({ error: 'Movimiento no encontrado.' });
 
-  const pagos = db.transaction(() => {
+  const { pagos, cierres } = db.transaction(() => {
     const pagos = normalizarPagos(req.body, mov.monto);
+    const antes = pagosPorMovimiento(db, [mov.id])[mov.id] || [{ metodo: mov.metodo, monto: mov.monto }];
+    // Los cierres ya hechos (turno y general) que incluyen este cobro se corrigen también.
+    const cierres = corregirEnCierres(mov, antes, pagos, req.user.nombre);
     db.prepare('DELETE FROM pagos WHERE finance_id = ?').run(mov.id);
     registrarPagos(db, mov.id, pagos, mov.created_at);
     const metodo = metodoResumen(pagos);
@@ -180,11 +184,12 @@ function corregirPagos(req, res) {
     if (mov.referencia_estancia_id) {
       db.prepare('UPDATE stays SET metodo_pago = ? WHERE id = ? AND metodo_pago IS NOT NULL').run(metodo, mov.referencia_estancia_id);
     }
-    return pagos;
+    return { pagos, cierres };
   })();
 
   realtime.broadcast('finance:changed', { reason: 'corregir-pago' });
-  res.json({ ok: true, pagos });
+  if (cierres.length) realtime.broadcast('caja:changed', { reason: 'corregir-pago' });
+  res.json({ ok: true, pagos, cierres });
 }
 
 module.exports = { list, summary, create, corregirPagos };

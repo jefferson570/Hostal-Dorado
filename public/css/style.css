@@ -752,3 +752,5 @@ td small{white-space:nowrap;}
 .qr-info{flex:1;min-width:240px;}
 .qr-pasos{margin:0 0 10px;padding-left:20px;line-height:1.6;font-size:13.5px;}
 .qr-botones{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.cp-aviso{background:var(--ok-bg);border:1px solid #A9D3BC;color:var(--ink-900);border-radius:var(--radius-m);padding:10px 12px;font-size:13px;line-height:1.5;margin:6px 0 10px;}
+.cp-aviso svg{display:inline-block;vertical-align:-2px;margin-right:4px;color:var(--ok);}

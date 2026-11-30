@@ -22,6 +22,7 @@ cajaRouter.use(requireAuth);
 cajaRouter.get('/actual', caja.actual);
 cajaRouter.get('/cierres', caja.list);
 cajaRouter.get('/cierres/:id', [idParam], validate, caja.get);
+cajaRouter.get('/movimiento/:id/cierres', caja.cierresDe);
 cajaRouter.get('/reporte', [query('cierre').optional().isUUID().withMessage('Identificador inválido.')], validate, caja.reporte);
 cajaRouter.post('/cerrar',
   requireRole('admin', 'recepcion'),

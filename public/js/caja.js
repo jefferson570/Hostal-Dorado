@@ -338,11 +338,20 @@ function abrirCorregirPago(mov){
     <div class="modal-grid ${esMixto ? '' : 'hidden'}" id="cp-mixto">
       ${METODOS.map(m => `<div class="field"><label>${m} (S/)</label><input type="number" min="0" step="0.10" data-cp="${m}" value="${(actual.find(p => p.metodo === m)?.monto || 0) || ''}"></div>`).join('')}
     </div>
+    <div class="cp-aviso" id="cp-cierres">Revisando en qué cierres está este cobro…</div>
     <p class="field-error" id="cp-error"></p>
     <div class="modal-actions">
       <button class="btn" id="modal-cancel">Cancelar</button>
       <button class="btn btn-gold" id="cp-ok">${icon('check', 15)} Guardar corrección</button>
     </div>`);
+  const nombreCierre = c => `${c.tipo === 'general' ? 'Cierre general' : 'Cierre de turno'} N.º ${String(c.numero).padStart(4, '0')}`;
+  api(`/caja/movimiento/${mov.id}/cierres`).then(({ cierres }) => {
+    const aviso = $('#cp-cierres');
+    if (!aviso) return;
+    aviso.innerHTML = cierres.length
+      ? `${icon('check', 14)} <b>Se corrige en todo:</b> Finanzas, caja, boleta/factura y también en ${cierres.map(c => `<b>${nombreCierre(c)}</b> (${escapeHTML(c.created_by_nombre)})`).join(' y ')}, ${cierres.length > 1 ? 'que ya lo incluían' : 'que ya lo incluía'}. El total del cierre no cambia; solo pasa el monto de un método a otro y se recalcula el cuadre del efectivo. El ticket mostrará la corrección.`
+      : `${icon('check', 14)} <b>Se corrige en todo:</b> Finanzas, caja del turno, boleta/factura y en los cierres que hagas después. Este cobro todavía no está en ningún cierre.`;
+  }).catch(() => { const a = $('#cp-cierres'); if (a) a.textContent = ''; });
   let elegido = esMixto ? 'Mixto' : actual[0].metodo;
   $$('#cp-metodos .pill-btn').forEach(b => b.onclick = () => {
     elegido = b.dataset.m;
@@ -361,9 +370,12 @@ function abrirCorregirPago(mov){
       }
     } else pagos = [{ metodo: elegido, monto: r2(mov.monto) }];
     try {
-      await api(`/finance/${mov.id}/pagos`, { method: 'PATCH', body: { pagos } });
+      const res = await api(`/finance/${mov.id}/pagos`, { method: 'PATCH', body: { pagos } });
       closeModal(); renderAll();
-      toast('Forma de pago corregida', 'success');
+      if (currentView === 'caja') renderCaja();
+      toast(res.cierres.length
+        ? `Forma de pago corregida en todo, incluido ${res.cierres.map(nombreCierre).join(' y ')}`
+        : 'Forma de pago corregida', 'success');
     } catch (err) { showError(err); }
   };
 }

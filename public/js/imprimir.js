@@ -211,6 +211,9 @@
 
       ${ci.observaciones ? `<hr class="sep"><p class="seccion">OBSERVACIONES</p><p>${esc(ci.observaciones)}</p>` : ''}
 
+      ${(r.correcciones || []).length ? `<hr class="sep"><p class="seccion">FORMAS DE PAGO CORREGIDAS</p>
+        ${r.correcciones.map(c => `<p>${esc(c.concepto)} (${num(c.monto)}): ${esc(c.antes)} → <b>${esc(c.despues)}</b><br><small>Corregido el ${fechaHora(c.fecha)} por ${esc(c.por)}</small></p>`).join('')}` : ''}
+
       <div class="firmas"><div>Entregué conforme<br>${esc(ci.created_by_nombre)}</div><div>Recibí conforme</div></div>
       <hr class="sep-doble">
       <p class="nota">Impreso el ${fechaHora(new Date().toISOString())}</p>`;

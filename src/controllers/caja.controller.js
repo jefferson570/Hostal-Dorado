@@ -142,6 +142,77 @@ function calcular(desde, hasta, fondoInicial, efectivoContado, userId) {
   };
 }
 
+/* ============================================================
+   CORRECCIÓN DE FORMA DE PAGO EN CIERRES YA HECHOS
+   ------------------------------------------------------------
+   Si un cobro se registró con el método equivocado (Efectivo en vez
+   de Yape, etc.) y ya entró en un cierre (de turno y/o general), el
+   resumen congelado de ESOS cierres también se corrige. No se vuelve a
+   calcular todo el cierre (eso podría mover otros números): solo se
+   pasa el monto de un método al otro, dentro del mismo movimiento.
+   El total del cierre no cambia (el monto es el mismo), solo el
+   desglose por método, el efectivo esperado y el cuadre.
+   ============================================================ */
+
+/** El movimiento dentro del resumen congelado (por id; en cierres antiguos, por hora + concepto + monto). */
+function buscarMovimiento(resumen, mov) {
+  return (resumen.movimientos || []).find(m => m.id
+    ? m.id === mov.id
+    : m.hora === mov.created_at && m.concepto === mov.concepto && Math.abs(Number(m.monto) - Number(mov.monto)) < 0.005);
+}
+
+/** Cierres (turno y general) que ya incluyen este movimiento, del más antiguo al más reciente. */
+function cierresDeMovimiento(mov) {
+  return db.prepare(`
+    SELECT * FROM cierres_caja
+    WHERE desde < ? AND hasta >= ? AND (tipo = 'general' OR created_by = ?)
+    ORDER BY numero ASC
+  `).all(mov.created_at, mov.created_at, mov.created_by)
+    .filter(c => buscarMovimiento(JSON.parse(c.resumen), mov));
+}
+
+/**
+ * Pasa el movimiento de `antes` a `despues` (listas de {metodo, monto}) en
+ * todos los cierres que lo incluyen. Debe llamarse dentro de una transacción.
+ * Devuelve [{ numero, tipo }] de los cierres actualizados.
+ */
+function corregirEnCierres(mov, antes, despues, usuario) {
+  const signo = mov.tipo === 'ingreso' ? 'ingresos' : 'egresos';
+  const actualizados = [];
+  for (const c of cierresDeMovimiento(mov)) {
+    const r = JSON.parse(c.resumen);
+    const m = buscarMovimiento(r, mov);
+    const mover = (lista, factor) => {
+      for (const p of lista) {
+        const acc = r.por_metodo[p.metodo] || (r.por_metodo[p.metodo] = { ingresos: 0, egresos: 0, neto: 0 });
+        acc[signo] = r2(acc[signo] + factor * p.monto);
+        acc.neto = r2(acc.ingresos - acc.egresos);
+      }
+    };
+    const previo = m.pagos && m.pagos.length ? m.pagos : antes;
+    mover(previo, -1);   // quita lo que decía el cierre
+    mover(despues, +1);  // pone lo correcto
+    m.pagos = despues;
+    r.efectivo_esperado = r2(Number(r.fondo_inicial || 0) + (r.por_metodo.Efectivo ? r.por_metodo.Efectivo.neto : 0));
+    r.diferencia = r.efectivo_contado === null || r.efectivo_contado === undefined ? null : r2(r.efectivo_contado - r.efectivo_esperado);
+    const txt = l => l.map(p => `${p.metodo} ${Number(p.monto).toFixed(2)}`).join(' + ');
+    (r.correcciones || (r.correcciones = [])).push({
+      fecha: new Date().toISOString(), concepto: mov.concepto, monto: r2(mov.monto),
+      antes: txt(previo), despues: txt(despues), por: usuario,
+    });
+    db.prepare('UPDATE cierres_caja SET resumen = ? WHERE id = ?').run(JSON.stringify(r), c.id);
+    actualizados.push({ numero: c.numero, tipo: c.tipo || 'turno' });
+  }
+  return actualizados;
+}
+
+/** GET /api/caja/movimiento/:id/cierres — en qué cierres está un cobro (para avisar antes de corregir). */
+function cierresDe(req, res) {
+  const mov = db.prepare('SELECT * FROM finance WHERE id = ?').get(req.params.id);
+  if (!mov) return res.status(404).json({ error: 'Movimiento no encontrado.' });
+  res.json({ cierres: cierresDeMovimiento(mov).map(c => ({ numero: c.numero, tipo: c.tipo || 'turno', hasta: c.hasta, created_by_nombre: c.created_by_nombre })) });
+}
+
 function parseCierre(row) {
   if (!row) return null;
   return { ...row, resumen: JSON.parse(row.resumen) };
@@ -260,4 +331,4 @@ function reporte(req, res) {
   res.json({ empleado: nombre, desde, hasta, cerrado, habitaciones, productos });
 }
 
-module.exports = { actual, cerrar, list, get, calcular, reporte };
+module.exports = { actual, cerrar, list, get, calcular, reporte, cierresDe, corregirEnCierres };
