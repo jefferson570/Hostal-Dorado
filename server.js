@@ -160,9 +160,19 @@ app.get('/', (req, res) => res.sendFile(path.join(SITIO, 'index.html')));
 app.get(/^\/(privacidad|cookies|terminos|seguridad)\/?$/, (req, res) => {
   res.sendFile(path.join(SITIO, `${req.params[0]}.html`));
 });
-app.get(/^\/panel(\/.*)?$/, (req, res) => res.sendFile(path.join(PANEL, 'index.html')));
+/* Los .js y .css se guardan 1 h en el navegador. Para que una versión nueva
+   se vea al instante tras cada despliegue, las páginas del panel se sirven
+   con "?v=<arranque del servidor>" en sus scripts y estilos: cada reinicio
+   (cada deploy) cambia el número y el navegador baja los archivos nuevos. */
+const VERSION = Date.now().toString(36);
+const conVersion = archivo => {
+  const html = require('fs').readFileSync(path.join(PANEL, archivo), 'utf8')
+    .replace(/((?:src|href)="\/(?:js|css)\/[\w.-]+\.(?:js|css))"/g, `$1?v=${VERSION}"`);
+  return (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(html);
+};
+app.get(/^\/panel(\/.*)?$/, conVersion('index.html'));
 // Cuestionario de la jornada de limpieza (lo abre el QR desde el celular).
-app.get(/^\/limpieza\/?$/, (req, res) => res.sendFile(path.join(PANEL, 'limpieza.html')));
+app.get(/^\/limpieza\/?$/, conVersion('limpieza.html'));
 // Enlaces antiguos a /sitio siguen funcionando.
 app.get(/^\/sitio\/?$/, (req, res) => res.redirect(301, '/'));
 

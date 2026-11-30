@@ -1935,12 +1935,10 @@ async function renderEmpleados(){
   }catch(err){ showError(err); }
 }
 
-/* ---------- QR único de la jornada de limpieza (solo admin) ---------- */
+/* ---------- QR único de la jornada de limpieza (admin y recepción) ---------- */
 let qrLimpiezaUrl = '';
 async function renderQrLimpieza(){
-  const block = $('#qr-limpieza-block');
-  block.classList.toggle('hidden', session.role !== 'admin');
-  if(session.role !== 'admin') return;
+  $('#qr-limpieza-block').classList.remove('hidden');
   try{
     const { token } = await api('/employees/qr');
     qrLimpiezaUrl = `${location.origin}/limpieza?k=${encodeURIComponent(token)}`;

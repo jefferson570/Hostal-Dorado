@@ -162,22 +162,12 @@ function create(req, res) {
 /**
  * PATCH /api/finance/:id/pagos — corrige CÓMO se pagó un movimiento
  * (p. ej. se marcó Efectivo y en realidad fue Yape). El monto no cambia:
- * solo se reemplazan las filas de pago. Recepción solo puede corregir sus
- * propios movimientos del turno abierto; el administrador, cualquiera.
+ * solo se reemplazan las filas de pago. Lo pueden hacer administración y
+ * recepción por igual.
  */
 function corregirPagos(req, res) {
   const mov = db.prepare('SELECT * FROM finance WHERE id = ?').get(req.params.id);
   if (!mov) return res.status(404).json({ error: 'Movimiento no encontrado.' });
-
-  if (req.user.role !== 'admin') {
-    if (mov.created_by !== req.user.sub) {
-      return res.status(403).json({ error: 'Solo puedes corregir los cobros que registraste tú. Pide ayuda a la administración.' });
-    }
-    const ult = db.prepare(`SELECT hasta FROM cierres_caja WHERE tipo = 'general' OR created_by = ? ORDER BY numero DESC LIMIT 1`).get(req.user.sub);
-    if (ult && mov.created_at <= ult.hasta) {
-      return res.status(409).json({ error: 'Ese movimiento ya está en un cierre de caja. Solo la administración puede corregirlo.' });
-    }
-  }
 
   const pagos = db.transaction(() => {
     const pagos = normalizarPagos(req.body, mov.monto);

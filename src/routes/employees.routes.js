@@ -35,7 +35,7 @@ router.delete('/logs/:id', requireRole('admin'), ctrl.remove);
 
 // QR único de la jornada de limpieza (ver limpieza.controller.js).
 const limpieza = require('../controllers/limpieza.controller');
-router.get('/qr', requireRole('admin'), limpieza.verQr);
-router.post('/qr/regenerar', requireRole('admin'), limpieza.nuevoQr);
+router.get('/qr', requireRole('admin', 'recepcion'), limpieza.verQr);
+router.post('/qr/regenerar', requireRole('admin', 'recepcion'), limpieza.nuevoQr);
 
 module.exports = router;

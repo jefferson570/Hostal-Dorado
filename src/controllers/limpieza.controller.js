@@ -48,7 +48,7 @@ function jornadaAbierta(empleado) {
 
 /* ---------------- Panel (con sesión) ---------------- */
 
-/** GET /api/employees/qr — clave del QR actual (solo admin). */
+/** GET /api/employees/qr — clave del QR actual (admin y recepción). */
 function verQr(req, res) { res.json({ token: tokenActual() }); }
 
 /** POST /api/employees/qr/regenerar — nuevo QR; el anterior deja de servir. */
