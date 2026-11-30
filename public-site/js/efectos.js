@@ -168,8 +168,9 @@
       media.style.setProperty('--ci', lerp(22, 0, ea) + '%');
       media.style.setProperty('--cx', lerp(innerWidth < 700 ? 10 : 30, 0, ea) + '%');
       media.style.setProperty('--cr', lerp(28, 0, ea) + 'px');
-      media.style.setProperty('--cs', lerp(1.25, 1, ea));
-      media.style.setProperty('--cb', lerp(1, 0.34, clamp((p - 0.2) / 0.3)));
+      media.style.setProperty('--cs', lerp(1.1, 1, ea));
+      media.style.setProperty('--cb', lerp(1, 0.7, clamp((p - 0.2) / 0.3)));
+      media.style.setProperty('--co', clamp((p - 0.25) / 0.25).toFixed(3));
       const encendidas = Math.round(clamp((p - 0.38) / 0.5) * palabras.length);
       palabras.forEach((w, i) => w.classList.toggle('on', i < encendidas));
     }
