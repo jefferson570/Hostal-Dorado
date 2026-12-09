@@ -79,6 +79,11 @@ async function api(path, { method = 'GET', body, timeout = 20000 } = {}) {
   }
 
   const data = await res.json().catch(() => ({}));
+  // Servicio suspendido por falta de pago (ver js/licencia-aviso.js).
+  if (res.status === 423 && data.bloqueado) {
+    if (window.mostrarBloqueoLicencia) window.mostrarBloqueoLicencia(data.licencia);
+    throw Object.assign(new Error(data.error), { silent: true, status: 423 });
+  }
   if (!res.ok) {
     const err = new Error(data.error || 'Ocurrió un error inesperado.');
     err.status = res.status;

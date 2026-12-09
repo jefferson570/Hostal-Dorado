@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Licencia del sistema · Hostal El Dorado</title>
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<style>
+  :root{--gold:#C9A227;--ink:#241B14;--muted:#6A5B4B;--paper:#FFFDF8;--cream:#F3EBDC;--ok:#2A6E4D;--okbg:#E3F1E9;--warn:#8A6412;--warnbg:#FAEFD6;--bad:#B03A3A;--badbg:#F8E3E3}
+  *{box-sizing:border-box}
+  body{margin:0;background:#170F0A;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;padding:18px}
+  main{max-width:480px;margin:0 auto}
+  h1{color:#E8C766;font-size:20px;margin:6px 0 16px;text-align:center}
+  .card{background:var(--paper);border-radius:14px;padding:18px;margin-bottom:14px;border-top:5px solid var(--gold)}
+  h2{font-size:16px;margin:0 0 10px}
+  label{display:block;font-weight:600;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input,select{width:100%;padding:11px 12px;border:1px solid #D8C6A2;border-radius:9px;font:inherit;background:#fff}
+  button{width:100%;padding:13px;border:0;border-radius:10px;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;margin-top:10px}
+  .pri{background:linear-gradient(135deg,#F3DC92,#D4AF37 48%,#A9851C);color:#241B14}
+  .big{font-size:17px;padding:16px}
+  .sec{background:var(--cream);color:var(--ink)}
+  .pel{background:var(--badbg);color:var(--bad)}
+  .estado{padding:12px;border-radius:10px;font-weight:700;text-align:center}
+  .ok{background:var(--okbg);color:var(--ok)} .aviso{background:var(--warnbg);color:var(--warn)} .bloqueado{background:var(--badbg);color:var(--bad)} .off{background:var(--cream);color:var(--muted)}
+  .msg{margin-top:10px;font-weight:600;min-height:1.2em}
+  .msg.err{color:var(--bad)} .msg.bien{color:var(--ok)}
+  .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+  .chk input{width:auto}
+  ul{padding-left:18px;margin:0;font-size:13px;color:var(--muted)}
+  .oculto{display:none}
+  .fila{display:flex;gap:8px} .fila>*{flex:1}
+</style>
+</head>
+<body>
+<main>
+  <h1>🔑 Licencia del sistema</h1>
+
+  <section class="card" id="sec-login">
+    <h2>Acceso del ingeniero</h2>
+    <form id="f-login">
+      <label for="clave">Clave de licencia</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <label class="chk"><input type="checkbox" id="recordar"> Recordar en este celular</label>
+      <button class="pri" type="submit">Entrar</button>
+      <div class="msg" id="msg-login"></div>
+    </form>
+  </section>
+
+  <div id="panel" class="oculto">
+    <section class="card">
+      <h2>Estado actual</h2>
+      <div class="estado" id="estado"></div>
+      <label for="meses">Meses a renovar</label>
+      <select id="meses">
+        <option value="1">1 mes</option>
+        <option value="2" selected>2 meses</option>
+        <option value="3">3 meses</option>
+        <option value="6">6 meses</option>
+        <option value="12">12 meses</option>
+      </select>
+      <button class="pri big" id="b-renovar" type="button">✅ Ya pagó: renovar</button>
+      <div class="msg" id="msg"></div>
+    </section>
+
+    <section class="card">
+      <h2>Ajustes</h2>
+      <form id="f-config">
+        <label for="vence">Fecha de vencimiento (se corta a las 8:00 p.m.)</label>
+        <input id="vence" type="date">
+        <label for="contacto">Nombre que verá el cliente</label>
+        <input id="contacto" maxlength="80" placeholder="Ing. Jefferson Merma">
+        <label for="whatsapp">Tu WhatsApp (con 51)</label>
+        <input id="whatsapp" inputmode="numeric" placeholder="51987654321">
+        <button class="sec" type="submit">Guardar ajustes</button>
+      </form>
+      <button class="pel" id="b-suspender" type="button">🔒 Suspender ahora</button>
+      <button class="sec" id="b-salir" type="button">Salir</button>
+    </section>
+
+    <section class="card">
+      <h2>Historial</h2>
+      <ul id="hist"></ul>
+    </section>
+  </div>
+</main>
+<script src="/js/licencia.js"></script>
+</body>
+</html>
