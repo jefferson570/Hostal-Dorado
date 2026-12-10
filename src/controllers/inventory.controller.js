@@ -35,6 +35,26 @@ function respaldoInventario(req, movimiento, product, cantidad, stockFinal, deta
   ]);
 }
 
+/** Normaliza el código de barras: sin espacios; vacío → null. */
+const limpiarCodigo = c => {
+  const v = String(c == null ? '' : c).replace(/\s+/g, '').slice(0, 64);
+  return v || null;
+};
+/** ¿Otro producto activo ya usa este código? */
+const codigoEnUso = (codigo, exceptoId) => codigo && db.prepare(
+  'SELECT id, nombre FROM inventory WHERE activo = 1 AND codigo_barras = ? AND id <> ?'
+).get(codigo, exceptoId || '');
+
+/**
+ * GET /api/inventory/codigo/:codigo
+ * Busca el producto por su código de barras (lo usa el escáner con cámara).
+ */
+function porCodigo(req, res) {
+  const codigo = limpiarCodigo(req.params.codigo);
+  const product = codigo ? db.prepare('SELECT * FROM inventory WHERE activo = 1 AND codigo_barras = ?').get(codigo) : null;
+  res.json({ codigo, product: product || null });
+}
+
 function list(req, res) {
   const rows = db.prepare('SELECT * FROM inventory WHERE activo = 1 ORDER BY nombre ASC').all();
   res.json({ inventory: rows });
@@ -51,13 +71,18 @@ function list(req, res) {
 function create(req, res) {
   const { nombre, categoria, stock, stock_minimo, precio, costo } = req.body;
   const stockNum = parseInt(stock, 10) || 0;
+  const codigo = limpiarCodigo(req.body.codigo_barras);
 
   const existente = db.prepare(
     `SELECT * FROM inventory WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?))`
   ).get(nombre);
 
+  const choque = codigoEnUso(codigo, existente && existente.id);
+  if (choque) return res.status(409).json({ error: `Ese código de barras ya pertenece a "${choque.nombre}".` });
+
   if (existente && existente.activo) {
     db.transaction(() => {
+      if (codigo && !existente.codigo_barras) db.prepare('UPDATE inventory SET codigo_barras = ? WHERE id = ?').run(codigo, existente.id);
       if (stockNum > 0) {
         db.prepare('UPDATE inventory SET stock = stock + ? WHERE id = ?').run(stockNum, existente.id);
         movement(existente.id, 'ajuste', stockNum, 'Reposición desde "Nuevo producto" (ya existía)', req.user.sub);
@@ -76,8 +101,8 @@ function create(req, res) {
   if (existente && !existente.activo) {
     // Reactivamos el producto eliminado: conserva su historial de ventas.
     db.transaction(() => {
-      db.prepare(`UPDATE inventory SET activo = 1, nombre = ?, categoria = ?, stock = ?, stock_minimo = ?, precio = ?, costo = ? WHERE id = ?`)
-        .run(String(nombre).trim(), categoria || null, stockNum, parseInt(stock_minimo, 10) || 0, Number(precio), Number(costo) || 0, existente.id);
+      db.prepare(`UPDATE inventory SET activo = 1, nombre = ?, categoria = ?, stock = ?, stock_minimo = ?, precio = ?, costo = ?, codigo_barras = COALESCE(?, codigo_barras) WHERE id = ?`)
+        .run(String(nombre).trim(), categoria || null, stockNum, parseInt(stock_minimo, 10) || 0, Number(precio), Number(costo) || 0, codigo, existente.id);
       if (stockNum > 0) movement(existente.id, 'ajuste', stockNum, 'Producto reactivado en el catálogo', req.user.sub);
     })();
     const reactivado = findActive.get(existente.id);
@@ -89,11 +114,11 @@ function create(req, res) {
   const row = {
     id: newId(), nombre: String(nombre).trim(), categoria: categoria || null,
     stock: stockNum, stock_minimo: parseInt(stock_minimo, 10) || 0,
-    precio: Number(precio), costo: Number(costo) || 0, created_at: nowISO(),
+    precio: Number(precio), costo: Number(costo) || 0, created_at: nowISO(), codigo_barras: codigo,
   };
   db.prepare(`
-    INSERT INTO inventory (id, nombre, categoria, stock, stock_minimo, precio, costo, created_at)
-    VALUES (@id, @nombre, @categoria, @stock, @stock_minimo, @precio, @costo, @created_at)
+    INSERT INTO inventory (id, nombre, categoria, stock, stock_minimo, precio, costo, created_at, codigo_barras)
+    VALUES (@id, @nombre, @categoria, @stock, @stock_minimo, @precio, @costo, @created_at, @codigo_barras)
   `).run(row);
 
   respaldoInventario(req, 'Alta', row, stockNum, stockNum, 'Producto nuevo');
@@ -110,12 +135,15 @@ function update(req, res) {
   const stock_minimo = req.body.stock_minimo != null ? parseInt(req.body.stock_minimo, 10) : product.stock_minimo;
   const precio = req.body.precio != null ? Number(req.body.precio) : product.precio;
   const costo = req.body.costo != null ? Number(req.body.costo) : product.costo;
+  const codigo_barras = req.body.codigo_barras !== undefined ? limpiarCodigo(req.body.codigo_barras) : product.codigo_barras;
+  const choque = codigoEnUso(codigo_barras, product.id);
+  if (choque) return res.status(409).json({ error: `Ese código de barras ya pertenece a "${choque.nombre}".` });
 
-  db.prepare('UPDATE inventory SET nombre=?, categoria=?, stock_minimo=?, precio=?, costo=? WHERE id=?')
-    .run(nombre, categoria, stock_minimo, precio, costo, product.id);
+  db.prepare('UPDATE inventory SET nombre=?, categoria=?, stock_minimo=?, precio=?, costo=?, codigo_barras=? WHERE id=?')
+    .run(nombre, categoria, stock_minimo, precio, costo, codigo_barras, product.id);
 
   realtime.broadcast('inventory:changed', { reason: 'update' });
-  res.json({ product: { ...product, nombre, categoria, stock_minimo, precio, costo } });
+  res.json({ product: { ...product, nombre, categoria, stock_minimo, precio, costo, codigo_barras } });
 }
 
 /**
@@ -238,4 +266,4 @@ function ganancias(req, res) {
   res.json({ valorVenta, valorCosto, gananciaPotencial, margenPromedio, gananciaHistorica, ingresosPorVentas });
 }
 
-module.exports = { list, create, update, remove, sell, adjust, ganancias };
+module.exports = { porCodigo, list, create, update, remove, sell, adjust, ganancias };

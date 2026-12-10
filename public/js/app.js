@@ -209,7 +209,7 @@ function applyRoleRestrictions(){
   $('#fin-tipo').disabled = !isAdmin;
   $('#btn-cierre-general').style.display = isAdmin ? '' : 'none';
   $('#inv-form-block').classList.toggle('role-locked', !isAdmin);
-  $$('#inv-form-block input, #btn-add-inv').forEach(el=> el.disabled = !isAdmin);
+  $$('#inv-form-block input, #btn-add-inv, #btn-escanear-inv, #btn-inv-codigo-cam').forEach(el=> el.disabled = !isAdmin);
   $('#btn-add-room').style.display = isAdmin ? '' : 'none';
   $('#btn-backup').style.display = isAdmin ? '' : 'none';
   // Acciones rápidas: ingreso de productos solo admin; gastos y ventas, ambos.
@@ -1536,7 +1536,7 @@ async function renderInventario(){
       const pct = Math.max(4, Math.min(100, Math.round((Number(p.stock)/Math.max(Number(p.stock_minimo)*3,1))*100)));
       return `
         <tr>
-          <td>${escapeHTML(p.nombre)}<div class="stock-bar"><div class="stock-fill ${low?'low':''}" style="width:${pct}%"></div></div></td>
+          <td>${escapeHTML(p.nombre)}${p.codigo_barras ? `<div class="scan-cod">${escapeHTML(p.codigo_barras)}</div>` : ''}<div class="stock-bar"><div class="stock-fill ${low?'low':''}" style="width:${pct}%"></div></div></td>
           <td>${escapeHTML(p.categoria||'—')}</td>
           <td>${low? `<span class="pill pill-danger">${p.stock} unid.</span>` : `<span class="pill pill-ok">${p.stock} unid.</span>`}</td>
           <td>${money(p.precio)}<br><small style="color:var(--ink-600);">Costo: ${money(p.costo||0)}</small></td>
@@ -1571,7 +1571,7 @@ function filtrarInventario(){
   let visibles = 0;
   $$('#tbl-inventario tr').forEach(tr=>{
     if (tr.querySelector('.empty-note')) return;
-    const ok = !q || normalizarTexto(tr.cells[0]?.textContent + ' ' + tr.cells[1]?.textContent).includes(q);
+    const ok = !q || normalizarTexto(tr.cells[0]?.textContent + ' ' + tr.cells[1]?.textContent).includes(q) || tr.cells[0]?.textContent.replace(/\s+/g,'').includes(q.replace(/\s+/g,''));
     tr.style.display = ok ? '' : 'none';
     if (ok) visibles++;
   });
@@ -1596,12 +1596,126 @@ $('#btn-add-inv').addEventListener('click', async ()=>{
       nombre, categoria: $('#inv-categoria').value.trim(),
       stock: Number($('#inv-stock').value||0), stock_minimo: Number($('#inv-minstock').value||0),
       precio: Number($('#inv-precio').value||0), costo: Number($('#inv-costo').value||0),
+      codigo_barras: $('#inv-codigo').value.trim() || null,
     }});
+    $('#inv-codigo').value='';
     $('#inv-nombre').value=''; $('#inv-categoria').value=''; $('#inv-stock').value=''; $('#inv-minstock').value=''; $('#inv-precio').value=''; $('#inv-costo').value='';
     renderAll();
     toast(data.yaExistia ? data.mensaje : 'Producto agregado al inventario', 'success');
   }catch(err){ showError(err); }
 });
+
+/* ============================================================
+   INGRESO DE STOCK CON CÓDIGO DE BARRAS (cámara)
+   ---------------------------------------------------------------
+   1. Se escanea el producto (js/escaner.js).
+   2. Si ya existe → se escribe cuántas unidades llegaron y se suma
+      al stock (queda auditado como ajuste, igual que el ingreso manual).
+   3. Si es nuevo → se registra una sola vez con su código; la próxima
+      vez basta con escanearlo. También se puede vincular el código a
+      un producto que ya estaba en el catálogo sin código.
+   Después de cada producto se puede seguir escaneando sin salir.
+   ============================================================ */
+$('#btn-escanear-inv').addEventListener('click', ()=> flujoEscaneo());
+$('#btn-inv-codigo-cam').addEventListener('click', async ()=>{
+  const codigo = await Escaner.abrir({ titulo:'Código del producto nuevo' });
+  if(codigo) $('#inv-codigo').value = codigo;
+});
+
+async function flujoEscaneo(){
+  if(session.role!=='admin'){ toast('Solo el administrador puede ingresar productos al stock', true); return; }
+  for(;;){
+    const codigo = await Escaner.abrir({ titulo:'Escanea el producto' });
+    if(!codigo) return;
+    let r;
+    try{ r = await api('/inventory/codigo/' + encodeURIComponent(codigo)); }
+    catch(err){ showError(err); return; }
+    const seguir = r.product ? await modalIngresoPorCodigo(r.product) : await modalCodigoNuevo(r.codigo || codigo);
+    if(!seguir) return;
+  }
+}
+
+/** Producto encontrado: ¿cuántas unidades ingresan? → true = escanear otro. */
+function modalIngresoPorCodigo(p){
+  return new Promise(resolve=>{
+    openModal(`
+      <h3>Ingreso de stock</h3>
+      <div class="scan-prod"><div><b>${escapeHTML(p.nombre)}</b><div class="scan-cod">${escapeHTML(p.codigo_barras||'')}</div></div>
+        <span class="pill pill-ok">Stock actual: ${p.stock}</span></div>
+      <div class="field"><label>¿Cuántas unidades llegaron?</label>
+        <input id="sc-cant" class="scan-qty" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="0"></div>
+      <div class="modal-actions">
+        <button class="btn" id="sc-fin">Ingresar y terminar</button>
+        <button class="btn btn-gold" id="sc-otro">Ingresar y escanear otro</button>
+      </div>`);
+    modalOnClose = ()=> resolve(false);
+    const enviar = async (otro)=>{
+      const cant = parseInt($('#sc-cant').value, 10);
+      if(!cant || cant < 1){ toast('Escribe cuántas unidades llegaron', true); $('#sc-cant').focus(); return; }
+      try{
+        const { nuevoStock } = await api(`/inventory/${p.id}/adjust`, { method:'POST', body:{ delta: cant, motivo:'Ingreso por código de barras' } });
+        modalOnClose = null; closeModal(); renderAll();
+        toast(`+${cant} ${escapeHTML(p.nombre)} · stock: ${nuevoStock}`, 'success');
+        resolve(otro);
+      }catch(err){ showError(err); }
+    };
+    $('#sc-otro').onclick = ()=> enviar(true);
+    $('#sc-fin').onclick = ()=> enviar(false);
+    $('#sc-cant').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); enviar(true); } });
+  });
+}
+
+/** Código que no está en el catálogo: producto nuevo o vincular a uno existente. */
+async function modalCodigoNuevo(codigo){
+  let sinCodigo = [];
+  try{ sinCodigo = (await api('/inventory')).inventory.filter(p=>!p.codigo_barras); }catch(_){ /* sigue */ }
+  return new Promise(resolve=>{
+    openModal(`
+      <h3>Producto nuevo</h3>
+      <p class="modal-sub">El código <b class="scan-cod">${escapeHTML(codigo)}</b> no está registrado. Regístralo una sola vez; la próxima vez solo lo escaneas.</p>
+      ${sinCodigo.length ? `<div class="field"><label>¿Ya está en el catálogo sin código?</label>
+        <select id="sc-vincular"><option value="">No, es un producto nuevo</option>${sinCodigo.map(p=>`<option value="${p.id}">${escapeHTML(p.nombre)} · stock ${p.stock}</option>`).join('')}</select></div>` : ''}
+      <div id="sc-nuevo">
+        <div class="field"><label>Nombre</label><input id="sc-nombre" type="text" maxlength="80" placeholder="Ej. Inca Kola 500ml"></div>
+        <div class="field"><label>Categoría</label><input id="sc-cat" type="text" maxlength="40" placeholder="Bebidas"></div>
+        <div class="field"><label>Costo (S/)</label><input id="sc-costo" type="number" min="0" step="0.10" placeholder="0.00"></div>
+        <div class="field"><label>Precio de venta (S/)</label><input id="sc-precio" type="number" min="0" step="0.10" placeholder="0.00"></div>
+        <div class="field"><label>Stock mínimo</label><input id="sc-min" type="number" min="0" step="1" placeholder="5"></div>
+      </div>
+      <div class="field"><label>¿Cuántas unidades llegaron?</label>
+        <input id="sc-cant" class="scan-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"></div>
+      <div class="modal-actions">
+        <button class="btn" id="sc-fin">Guardar y terminar</button>
+        <button class="btn btn-gold" id="sc-otro">Guardar y escanear otro</button>
+      </div>`);
+    modalOnClose = ()=> resolve(false);
+    const vinc = $('#sc-vincular');
+    if(vinc) vinc.onchange = ()=> $('#sc-nuevo').classList.toggle('hidden', !!vinc.value);
+    const enviar = async (otro)=>{
+      const cant = parseInt($('#sc-cant').value || '0', 10) || 0;
+      try{
+        if(vinc && vinc.value){
+          await api(`/inventory/${vinc.value}`, { method:'PATCH', body:{ codigo_barras: codigo } });
+          if(cant > 0) await api(`/inventory/${vinc.value}/adjust`, { method:'POST', body:{ delta: cant, motivo:'Ingreso por código de barras' } });
+          toast('Código vinculado' + (cant>0 ? ` · +${cant} unidades` : ''), 'success');
+        }else{
+          const nombre = $('#sc-nombre').value.trim();
+          const precio = Number($('#sc-precio').value || 0);
+          if(!nombre){ toast('Escribe el nombre del producto', true); $('#sc-nombre').focus(); return; }
+          if(!(precio > 0)){ toast('Escribe el precio de venta', true); $('#sc-precio').focus(); return; }
+          await api('/inventory', { method:'POST', body:{
+            nombre, categoria: $('#sc-cat').value.trim(), precio, costo: Number($('#sc-costo').value || 0),
+            stock: cant, stock_minimo: Number($('#sc-min').value || 0), codigo_barras: codigo,
+          }});
+          toast(`"${nombre}" registrado` + (cant>0 ? ` con ${cant} unidades` : ''), 'success');
+        }
+        modalOnClose = null; closeModal(); renderAll(); resolve(otro);
+      }catch(err){ showError(err); }
+    };
+    $('#sc-otro').onclick = ()=> enviar(true);
+    $('#sc-fin').onclick = ()=> enviar(false);
+  });
+}
 
 /* ============================================================
    ACCIONES RÁPIDAS (Resumen) — modales conectadas al backend real:
@@ -1621,6 +1735,7 @@ async function openQaIngreso(){
     openModal(`
       <h3>Ingreso de productos</h3>
       <p class="modal-sub">Aumenta el stock de un producto existente (queda auditado como ajuste).</p>
+      <button class="btn btn-sm" id="qa-ing-scan" type="button" style="margin-bottom:12px;">📷 Escanear código de barras</button>
       <div class="field"><label>Producto</label>
         <select id="qa-ing-producto">${inventory.map(p=>`<option value="${p.id}">${escapeHTML(p.nombre)} · stock actual: ${p.stock}</option>`).join('')}</select>
       </div>
@@ -1630,6 +1745,7 @@ async function openQaIngreso(){
         <button class="btn btn-gold" id="qa-ing-ok">Ingresar al stock</button>
       </div>`);
     $('#modal-cancel').onclick = closeModal;
+    $('#qa-ing-scan').onclick = ()=>{ closeModal(); setTimeout(flujoEscaneo, 200); };
     $('#qa-ing-ok').onclick = async ()=>{
       const cantidad = parseInt($('#qa-ing-cantidad').value||'1', 10);
       const id = $('#qa-ing-producto').value;

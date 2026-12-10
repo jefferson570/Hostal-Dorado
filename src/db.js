@@ -242,11 +242,14 @@ for (const ddl of [
   `ALTER TABLE staff_logs ADD COLUMN via_qr INTEGER NOT NULL DEFAULT 0`,
   // Rol de quien marca por QR: limpieza, recepcion o cocina (NULL = registros antiguos de limpieza).
   `ALTER TABLE staff_logs ADD COLUMN rol TEXT`,
+  // Código de barras del producto (EAN/UPC/Code128) para ingresar stock escaneando con la cámara.
+  `ALTER TABLE inventory ADD COLUMN codigo_barras TEXT`,
 ]) {
   try { db.prepare(ddl).run(); } catch (_) { /* columna ya existente */ }
 }
 db.prepare('CREATE INDEX IF NOT EXISTS idx_reservations_room ON reservations(room_id)').run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_inv_mov_producto ON inventory_movements(producto_id)').run();
+db.prepare('CREATE INDEX IF NOT EXISTS idx_inventory_codigo ON inventory(codigo_barras)').run();
 
 /* ============================================================
    CAJA: pagos, comprobantes, cierres y datos del hostal

@@ -12,6 +12,13 @@ const idParam = param('id').isUUID().withMessage('Producto inválido.');
 
 router.get('/', ctrl.list);
 router.get('/ganancias', ctrl.ganancias);
+router.get('/codigo/:codigo',
+  [param('codigo').trim().isLength({ min: 3, max: 64 }).withMessage('Código de barras inválido.')],
+  validate, ctrl.porCodigo);
+
+const codigoBody = body('codigo_barras').optional({ values: 'null' }).trim()
+  .isLength({ max: 64 }).withMessage('El código de barras es demasiado largo.')
+  .matches(/^[A-Za-z0-9\-.]*$/).withMessage('El código de barras solo puede tener letras y números.');
 
 router.post('/',
   requireRole('admin'),
@@ -23,6 +30,7 @@ router.post('/',
     body('costo').optional().isFloat({ min: 0, max: 100000 }).withMessage('El costo no puede ser negativo.'),
     body('stock').optional().isInt({ min: 0, max: 100000 }).withMessage('El stock inicial no puede ser negativo.'),
     body('stock_minimo').optional().isInt({ min: 0, max: 100000 }).withMessage('El stock mínimo no puede ser negativo.'),
+    codigoBody,
   ],
   validate,
   ctrl.create
@@ -37,6 +45,7 @@ router.patch('/:id',
     body('precio').optional().isFloat({ gt: 0, max: 100000 }).withMessage('El precio debe ser mayor a 0.'),
     body('costo').optional().isFloat({ min: 0, max: 100000 }).withMessage('El costo no puede ser negativo.'),
     body('stock_minimo').optional().isInt({ min: 0, max: 100000 }).withMessage('El stock mínimo no puede ser negativo.'),
+    codigoBody,
   ],
   validate,
   ctrl.update
