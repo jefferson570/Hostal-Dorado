@@ -16,7 +16,7 @@
   .lic-capa{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;
     background:rgba(23,15,10,.78);backdrop-filter:blur(3px)}
   .lic-capa.total{background:#170F0A}
-  .lic-caja{max-width:460px;width:100%;background:#FFFDF8;color:#241B14;border-radius:16px;padding:26px 24px;
+  .lic-caja{max-width:460px;width:100%;max-height:calc(100vh - 40px);overflow:auto;background:#FFFDF8;color:#241B14;border-radius:16px;padding:26px 24px;
     text-align:center;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.45);border-top:6px solid #C9A227}
   .lic-caja h2{margin:6px 0 10px;font-size:21px}
   .lic-caja .ico{font-size:40px}
@@ -25,7 +25,11 @@
   .lic-btns{display:flex;flex-direction:column;gap:8px;margin-top:16px}
   .lic-btns a,.lic-btns button{display:block;padding:12px;border-radius:10px;border:0;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
   .lic-wa{background:#1F8F4E;color:#fff}
-  .lic-sec{background:#F3EBDC;color:#241B14}`;
+  .lic-sec{background:#F3EBDC;color:#241B14}
+  .lic-lista{text-align:left;margin:4px 0 12px;padding:12px 14px;border-radius:10px;background:#F3EBDC;font-size:13.5px;line-height:1.45}
+  .lic-lista strong{display:block;margin-bottom:6px;font-size:13px;color:#6A5B4B;text-transform:uppercase;letter-spacing:.04em}
+  .lic-lista ol{margin:0;padding-left:20px}
+  .lic-lista li{margin:3px 0}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -38,6 +42,21 @@
     return `${h} hora${h === 1 ? '' : 's'}`;
   }
   const quedaN = ms => (quedan(ms).startsWith('1 ') ? 'Le queda' : 'Le quedan');
+  // Qué incluye el mantenimiento del servicio (se muestra en el aviso y en el bloqueo).
+  const TAREAS = [
+    'Actualización general del backend y del funcionamiento en red del sistema.',
+    'Actualización de cookies, servicios e integración con Google.',
+    'Configuración y renovación del hosting (servidor y base de datos).',
+    'Respaldo y seguridad de su información.',
+  ];
+  function lista() {
+    const box = el('div', 'lic-lista');
+    box.appendChild(el('strong', null, 'El mantenimiento incluye'));
+    const ol = el('ol');
+    TAREAS.forEach(t => ol.appendChild(el('li', null, t)));
+    box.appendChild(ol);
+    return box;
+  }
   function linkWa(e, texto) {
     if (!e.whatsapp) return null;
     const a = el('a', 'lic-wa', `Escribir a ${e.contacto} por WhatsApp`);
@@ -63,6 +82,7 @@
       el('h2', null, `${quedaN(e.restante_ms)} ${quedan(e.restante_ms)}`),
       el('p', null, `Antes de que se bloquee el sistema, póngase en contacto con ${e.contacto}, el ingeniero que realizó el sistema, para hacer el debido mantenimiento y renovación.`),
       el('div', 'fecha', `Corte: ${fechaCorte(e)}`),
+      lista(),
     );
     const btns = el('div', 'lic-btns');
     const wa = linkWa(e, 'Hola, le escribo del Hostal El Dorado por el mantenimiento del sistema.');
@@ -85,6 +105,7 @@
       el('div', 'ico', '🔒'),
       el('h2', null, 'Sistema suspendido por mantenimiento'),
       el('p', null, `No puede usar el sistema en este momento porque está pendiente el mantenimiento y renovación del servicio. Comuníquese con ${e.contacto}, el ingeniero que realizó el sistema.`),
+      lista(),
       el('p', null, 'Sus datos están guardados y seguros: todo vuelve a funcionar apenas se reactive.'),
     );
     const btns = el('div', 'lic-btns');
