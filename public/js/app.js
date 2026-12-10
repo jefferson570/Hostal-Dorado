@@ -1921,15 +1921,17 @@ async function renderEmpleados(){
     animarKpis($('#kpi-empleados'));
     $('#tbl-empleados').innerHTML = logs.map(l=>{
       const enCurso = l.via_qr && !l.hora_salida;
-      const conIncidente = /Incidentes:/.test(l.notas||'');
+      const conIncidente = /Incidentes:|Novedades:/.test(l.notas||'');
+      const rolTxt = { limpieza:'Limpieza', recepcion:'Recepción', cocina:'Cocina' }[l.rol] || (l.via_qr ? 'Limpieza' : '');
+      const esLimpieza = !l.rol || l.rol==='limpieza';
       return `
       <tr>
         <td>${fmtDate(l.fecha)}</td>
-        <td>${escapeHTML(l.empleado)}</td>
+        <td>${escapeHTML(l.empleado)}${rolTxt ? ` <span class="pill">${escapeHTML(rolTxt)}</span>` : ''}</td>
         <td>${escapeHTML(l.hora_ingreso||'—')}</td>
         <td>${enCurso ? '<span class="pill pill-warn">Trabajando…</span>' : escapeHTML(l.hora_salida||'—')}</td>
         <td>${l.horas!=null ? l.horas.toFixed(2)+' h' : '—'}</td>
-        <td>${enCurso ? '—' : `<span class="pill pill-ok">${l.habitaciones} habitación(es)</span>`}</td>
+        <td>${enCurso || !esLimpieza ? '—' : `<span class="pill pill-ok">${l.habitaciones} habitación(es)</span>`}</td>
         <td class="${conIncidente ? 'nota-incidente' : ''}">${escapeHTML(l.notas||'—')}</td>
         <td>${l.via_qr ? `<span class="pill">${icon('check', 12)} QR</span>` : escapeHTML(l.registrado_por)}</td>
         <td>${session.role==='admin' ? `<button class="btn btn-sm btn-danger" data-emp-del="${l.id}">Eliminar</button>` : ''}</td>
@@ -1954,7 +1956,7 @@ async function renderEmpleados(){
   }catch(err){ showError(err); }
 }
 
-/* ---------- QR único de la jornada de limpieza (admin y recepción) ---------- */
+/* ---------- QR único de asistencia del personal: limpieza, recepción y cocina ---------- */
 let qrLimpiezaUrl = '';
 async function renderQrLimpieza(){
   $('#qr-limpieza-block').classList.remove('hidden');
@@ -1972,9 +1974,9 @@ $('#btn-qr-imprimir').addEventListener('click', ()=>{
   if(!qrLimpiezaUrl) return;
   const w = window.open('', '_blank', 'width=600,height=750');
   if(!w){ toast('Permite las ventanas emergentes para imprimir', true); return; }
-  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>QR de limpieza</title>
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>QR de asistencia del personal</title>
     <style>body{font-family:system-ui,sans-serif;text-align:center;padding:30px;color:#241811}h1{margin:0 0 6px;font-size:28px}p{font-size:18px;margin:6px 0}.qr{margin:24px auto}</style></head>
-    <body><h1>Hostal Dorado</h1><p><b>Jornada de limpieza</b></p>
+    <body><h1>Hostal Dorado</h1><p><b>Asistencia del personal</b><br>Limpieza · Recepción · Cocina</p>
     <div class="qr">${QR.svg(qrLimpiezaUrl, { size: 380 })}</div>
     <p>Escanea con la cámara del celular<br><b>al llegar</b> y <b>al irte</b>.</p></body></html>`);
   w.document.close();

@@ -26,7 +26,10 @@ const nombre = body('empleado').trim().notEmpty().withMessage('Escribe tu nombre
   .isLength({ max: 60 }).withMessage('Nombre demasiado largo (máx. 60 caracteres).');
 
 router.get('/estado', ctrl.estado);
-router.post('/ingreso', [nombre], validate, ctrl.ingreso);
+router.post('/ingreso', [
+  nombre,
+  body('rol').optional().isIn(ctrl.ROLES).withMessage('Elige tu puesto: limpieza, recepción o cocina.'),
+], validate, ctrl.ingreso);
 router.post('/salida', [
   nombre,
   body('habitaciones').optional().isArray({ max: 100 }).withMessage('Lista de habitaciones inválida.'),

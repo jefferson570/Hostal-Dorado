@@ -474,14 +474,15 @@
           </div>
         </div>
         <div class="section-block hidden" id="qr-limpieza-block">
-          <h3>QR de limpieza <span class="h3-note">La señora de limpieza lo escanea al llegar y al irse</span></h3>
+          <h3>QR del personal <span class="h3-note">Limpieza, recepción y cocina lo escanean al llegar y al irse</span></h3>
           <div class="qr-limpieza">
             <div class="qr-box" id="qr-limpieza-img"></div>
             <div class="qr-info">
               <ol class="qr-pasos">
                 <li><b>Imprime</b> este QR y pégalo en un lugar fijo del hostal (ej. junto a la lavandería).</li>
-                <li>Al <b>llegar</b>, ella lo escanea con la cámara del celular y toca <b>“Marcar mi ingreso”</b>.</li>
-                <li>Al <b>irse</b>, lo escanea otra vez: marca las habitaciones que limpió, escribe si hubo incidentes y toca <b>“Marcar mi salida”</b>.</li>
+                <li>La primera vez, cada persona escribe su <b>nombre</b> y elige su <b>puesto</b>: limpieza, recepción o cocina. El celular lo recuerda.</li>
+                <li>Al <b>llegar</b>, lo escanea con la cámara del celular y toca <b>“Marcar mi ingreso”</b>.</li>
+                <li>Al <b>irse</b>, lo escanea otra vez y toca <b>“Marcar mi salida”</b>. Limpieza marca además las habitaciones que limpió; recepción y cocina pueden dejar novedades del turno.</li>
                 <li>Todo aparece aquí abajo, en <b>una sola línea</b> por día en el historial.</li>
               </ol>
               <p class="modal-note" id="qr-aviso"></p>
@@ -617,7 +618,6 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/qr.js"></script>
 <script src="/js/api.js"></script>
-<script src="/js/licencia-aviso.js"></script>
 <script src="/js/app.js"></script>
 <script src="/js/caja.js"></script>
 </body>

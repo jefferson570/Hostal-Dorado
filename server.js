@@ -103,12 +103,6 @@ app.use(morgan(config.isProd ? 'tiny' : 'dev', { skip: (req, res) => config.isPr
 app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
 /* ---------- API ---------- */
-// Licencia (pago del servicio): su propia ruta siempre responde; el resto
-// de la API del panel queda suspendida si el pago venció (ver utils/licencia.js).
-// El sitio público (/api/public) y /api/health no se bloquean.
-const licencia = require('./src/routes/licencia.routes');
-app.use('/api/licencia', licencia.router);
-app.use('/api', (req, res, next) => (/^\/(public|health)(\/|$)/.test(req.path) ? next() : licencia.exigirLicencia(req, res, next)));
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomsRoutes);
 app.use('/api/guests', guestsRoutes);
@@ -155,7 +149,7 @@ app.get('/.well-known/security.txt', (req, res) => {
 const PAGINAS_PUBLICAS = ['/', '/privacidad', '/cookies', '/terminos', '/seguridad'];
 const baseUrl = req => `${req.protocol}://${req.get('host')}`;
 app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /panel\nDisallow: /limpieza\nDisallow: /licencia\nDisallow: /api/\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`);
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /panel\nDisallow: /limpieza\nDisallow: /api/\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`);
 });
 app.get('/sitemap.xml', (req, res) => {
   const urls = PAGINAS_PUBLICAS.map(p => `  <url><loc>${baseUrl(req)}${p}</loc></url>`).join('\n');
@@ -179,8 +173,6 @@ const conVersion = archivo => {
 app.get(/^\/panel(\/.*)?$/, conVersion('index.html'));
 // Cuestionario de la jornada de limpieza (lo abre el QR desde el celular).
 app.get(/^\/limpieza\/?$/, conVersion('limpieza.html'));
-// Página oculta del ingeniero para renovar/suspender el servicio (pide LICENCIA_CLAVE).
-app.get(/^\/licencia\/?$/, conVersion('licencia.html'));
 // Enlaces antiguos a /sitio siguen funcionando.
 app.get(/^\/sitio\/?$/, (req, res) => res.redirect(301, '/'));
 

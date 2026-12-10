@@ -1,12 +1,14 @@
 /**
  * controllers/limpieza.controller.js
  * ---------------------------------------------------------------
- * Jornada de limpieza por QR. El hostal tiene UN código QR (con una
- * clave secreta única guardada en `ajustes`). La señora de limpieza lo
- * escanea con su celular al llegar → marca su ingreso; al irse lo
- * vuelve a escanear → marca su salida, qué habitaciones limpió y si
- * hubo incidentes. Todo queda en UNA sola fila de `staff_logs`, la
- * misma que se ve en "Historial de jornadas" del panel.
+ * Asistencia del personal por QR. El hostal tiene UN código QR (con una
+ * clave secreta única guardada en `ajustes`) que usan tres roles:
+ *   - limpieza:  al irse marca qué habitaciones limpió e incidentes.
+ *   - recepcion: ingreso y salida, con novedades del turno.
+ *   - cocina:    ingreso y salida, con novedades del turno.
+ * Cada uno lo escanea con su celular al llegar → marca su ingreso; al
+ * irse lo vuelve a escanear → marca su salida. Todo queda en UNA sola
+ * fila de `staff_logs`, la que se ve en "Historial de jornadas".
  *
  * Si se pierde o filtra el QR, el administrador genera uno nuevo y el
  * anterior deja de funcionar al instante.
@@ -18,6 +20,8 @@ const realtime = require('../realtime');
 const { hoy } = require('../utils/fechas');
 
 const CLAVE = 'qr_limpieza_token';
+const ROLES = ['limpieza', 'recepcion', 'cocina'];
+const ROL_TXT = { limpieza: 'Limpieza', recepcion: 'Recepción', cocina: 'Cocina' };
 const pad = n => String(n).padStart(2, '0');
 const horaAhora = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
@@ -74,19 +78,20 @@ function estado(req, res) {
   });
 }
 
-/** POST /api/limpieza/ingreso { k, empleado } */
+/** POST /api/limpieza/ingreso { k, empleado, rol } */
 function ingreso(req, res) {
   const empleado = String(req.body.empleado).trim();
+  const rol = ROLES.includes(req.body.rol) ? req.body.rol : 'limpieza';
   const abierta = jornadaAbierta(empleado);
   if (abierta) return res.status(409).json({ error: `Ya marcaste tu ingreso a las ${abierta.hora_ingreso}. Cuando te vayas, marca tu salida.`, jornada: abierta });
 
   const row = {
     id: newId(), empleado, fecha: hoy(), hora_ingreso: horaAhora(), hora_salida: null,
-    habitaciones: 0, notas: null, registrado_por: 'QR (celular)', created_at: new Date().toISOString(),
+    habitaciones: 0, notas: null, registrado_por: `QR · ${ROL_TXT[rol]}`, created_at: new Date().toISOString(), rol,
   };
   db.prepare(`
-    INSERT INTO staff_logs (id, empleado, fecha, hora_ingreso, hora_salida, habitaciones, notas, registrado_por, created_at, via_qr)
-    VALUES (@id, @empleado, @fecha, @hora_ingreso, @hora_salida, @habitaciones, @notas, @registrado_por, @created_at, 1)
+    INSERT INTO staff_logs (id, empleado, fecha, hora_ingreso, hora_salida, habitaciones, notas, registrado_por, created_at, via_qr, rol)
+    VALUES (@id, @empleado, @fecha, @hora_ingreso, @hora_salida, @habitaciones, @notas, @registrado_por, @created_at, 1, @rol)
   `).run(row);
   realtime.broadcast('staff:changed', { reason: 'qr-ingreso' });
   res.status(201).json({ jornada: row });
@@ -98,9 +103,20 @@ function salida(req, res) {
   const jornada = jornadaAbierta(empleado);
   if (!jornada) return res.status(409).json({ error: 'No encontramos tu ingreso de hoy. Primero marca tu ingreso.' });
 
+  const incidentesTxt = String(req.body.incidentes || '').trim().slice(0, 300);
+
+  // Recepción y cocina: solo hora de salida y novedades del turno.
+  if (jornada.rol && jornada.rol !== 'limpieza') {
+    const notas = incidentesTxt ? `Novedades: ${incidentesTxt}` : 'Sin novedades';
+    db.prepare('UPDATE staff_logs SET hora_salida = ?, habitaciones = 0, notas = ? WHERE id = ?')
+      .run(horaAhora(), notas, jornada.id);
+    realtime.broadcast('staff:changed', { reason: 'qr-salida' });
+    return res.json({ ok: true, jornada: db.prepare('SELECT * FROM staff_logs WHERE id = ?').get(jornada.id), liberadas: [] });
+  }
+
   const existentes = new Set(db.prepare('SELECT numero FROM rooms').all().map(r => r.numero));
   const numeros = [...new Set((req.body.habitaciones || []).map(String))].filter(n => existentes.has(n));
-  const incidentes = String(req.body.incidentes || '').trim().slice(0, 300);
+  const incidentes = incidentesTxt;
 
   // Una sola línea de reporte: "Hab. 201, 203 · Incidentes: foco quemado en 205"
   const partes = [];
@@ -124,4 +140,4 @@ function salida(req, res) {
   res.json({ ok: true, jornada: db.prepare('SELECT * FROM staff_logs WHERE id = ?').get(jornada.id), liberadas });
 }
 
-module.exports = { verQr, nuevoQr, exigirToken, estado, ingreso, salida };
+module.exports = { ROLES, verQr, nuevoQr, exigirToken, estado, ingreso, salida };

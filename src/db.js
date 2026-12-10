@@ -240,6 +240,8 @@ for (const ddl of [
   `ALTER TABLE stays ADD COLUMN motivo_cancelacion TEXT`,
   // Jornadas marcadas por la señora de limpieza desde el QR (celular).
   `ALTER TABLE staff_logs ADD COLUMN via_qr INTEGER NOT NULL DEFAULT 0`,
+  // Rol de quien marca por QR: limpieza, recepcion o cocina (NULL = registros antiguos de limpieza).
+  `ALTER TABLE staff_logs ADD COLUMN rol TEXT`,
 ]) {
   try { db.prepare(ddl).run(); } catch (_) { /* columna ya existente */ }
 }
