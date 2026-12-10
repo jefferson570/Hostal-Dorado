@@ -7,7 +7,7 @@
  * el staff la confirma ('confirmada') o la cancela ('cancelada').
  * Confirmar NO hace check-in: eso sigue siendo un paso manual cuando
  * el huésped llega (mismo flujo de hoy). Sí asigna la habitación que
- * queda bloqueada por las 12 h de la reserva.
+ * queda bloqueada por las 24 h de la reserva.
  */
 const db = require('../db');
 const { ventana, solapan } = require('../utils/ventana');
@@ -35,7 +35,7 @@ function list(req, res) {
 /**
  * PATCH /api/reservations/:id — confirmar o cancelar una pre-reserva.
  * Al confirmar se asigna la habitación libre más cercana (por número)
- * de la categoría cuyas ventanas de 12h NO se solapan con la ventana
+ * de la categoría cuyas ventanas de 24 h NO se solapan con la ventana
  * de esta reserva. Si no queda ninguna → 409. Se devuelve `room` para
  * que el panel la resalte.
  */
@@ -64,7 +64,7 @@ function setEstado(req, res) {
     )) || null;
 
     if (!room) {
-      return res.status(409).json({ error: `No queda una habitación ${reserva.tipo_habitacion} libre para ese horario (12 h).` });
+      return res.status(409).json({ error: `No queda una habitación ${reserva.tipo_habitacion} libre para ese horario (24 h).` });
     }
   }
 

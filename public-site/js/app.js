@@ -87,7 +87,7 @@ fetch('/api/public/tarifario')
           <p>${escapeHTML(info.desc)}</p>
           <ul class="room-feats">${info.feats.map(f => `<li>${escapeHTML(f)}</li>`).join('')}</ul>
           <div class="room-foot">
-            <div class="room-precio"><b>${money(h.precio)}</b><span>por 12 horas</span></div>
+            <div class="room-precio"><b>${money(h.precio)}</b><span>por 24 horas</span></div>
             <button type="button" class="btn-reservar" data-tipo="${escapeHTML(h.tipo)}" data-precio="${Number(h.precio)}">Reservar<span class="visually-hidden"> ${escapeHTML(h.tipo)}</span></button>
           </div>
         </div>
@@ -160,7 +160,7 @@ async function buscar({ scroll = true } = {}){
               : '<span class="rc-libre">Sin cupo en ese horario</span>'}</p>
           </div>
           <div class="rc-foot">
-            <div class="rc-precio"><b>${money(h.precio)}</b> por 12 h</div>
+            <div class="rc-precio"><b>${money(h.precio)}</b> por 24 h</div>
             ${queda ? `<button type="button" class="btn-reservar" data-tipo="${escapeHTML(h.tipo)}" data-precio="${Number(h.precio)}">Reservar<span class="visually-hidden"> ${escapeHTML(h.tipo)}</span></button>` : ''}
           </div>
         </div>

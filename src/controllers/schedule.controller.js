@@ -6,7 +6,7 @@ const { ventana, solapan } = require('../utils/ventana');
  * Cronograma semanal (7 días a partir de `from`) para la pestaña
  * Reservas del panel. Devuelve las estancias (habitaciones ocupadas
  * con su periodo de ocupación, granularidad de días) y las reservas
- * activas (pendientes y confirmadas) como bloques de 12 horas con hora
+ * activas (pendientes y confirmadas) como bloques de 24 horas con hora
  * exacta y habitación asignada. Las canceladas no se dibujan: no
  * bloquean nada.
  */

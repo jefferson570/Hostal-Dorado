@@ -35,7 +35,7 @@ function list(req, res) {
     ORDER BY CAST(r.numero AS INTEGER)
   `).all();
 
-  // Reservas confirmadas con habitación asignada: ventana de 12h que
+  // Reservas confirmadas con habitación asignada: ventana de 24 h que
   // cubre "ahora" = bloqueo activo; la siguiente con fin > ahora = futura.
   const ahoraISO = ahora();
   const reservas = db.prepare(

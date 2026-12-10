@@ -9,7 +9,7 @@
  */
 const db = require('../db');
 const { newId } = require('../utils/ids');
-const { ventana, solapan, ahora } = require('../utils/ventana');
+const { ventana, solapan, ahora, HORAS_ESTADIA } = require('../utils/ventana');
 const realtime = require('../realtime');
 const { getAjustes } = require('../utils/comprobantes');
 
@@ -20,9 +20,9 @@ const POLITICA_VERSION = '2026-09-25';
 const { hoy: today } = require('../utils/fechas');
 
 /* Precio "desde" que ve el cliente web. Las pre-reservas son estadías de
-   12 h, así que se usa la tarifa por noche: el precio de una habitación
+   24 h, así que se usa la tarifa por noche: el precio de una habitación
    que se cobra por bloques de pocas horas (p. ej. S/30 × 3 h) no aplica y
-   haría creer que 12 h cuestan eso. Si un tipo solo tuviera tarifa por
+   haría creer que 24 h cuestan eso. Si un tipo solo tuviera tarifa por
    horas, se usa esa como último recurso. */
 const SQL_TARIFARIO = `
   SELECT tipo,
@@ -31,7 +31,7 @@ const SQL_TARIFARIO = `
   FROM rooms GROUP BY tipo ORDER BY tipo`;
 
 /**
- * Cuántas unidades "vendibles" quedan de un tipo para la ventana de 12h
+ * Cuántas unidades "vendibles" quedan de un tipo para la ventana de 24 h
  * que empieza el `checkin` a la `hora`. Pool = habitaciones del tipo en
  * 'libre'/'limpieza'; se restan las pre-reservas pendientes con ventana
  * solapada (1 unidad cada una) y las confirmadas que bloquean una
@@ -72,7 +72,7 @@ function disponibles(tipo, checkin, hora) {
 /**
  * GET /api/public/rooms-availability?fecha=YYYY-MM-DD&hora=0-23
  * Disponibilidad FUTURA por tipo de habitación, pensada para el sitio
- * público, por bloques de 12 horas contados desde la hora elegida.
+ * público, por bloques de 24 horas contados desde la hora elegida.
  * Si no llegan parámetros: hoy a la hora actual.
  * ponytail: no predice futuros check-out de habitaciones ocupadas;
  *           son pre-reservas que el staff confirma, suficiente para v1.
@@ -118,7 +118,7 @@ function tarifario(req, res) {
  * Crea una PRE-RESERVA desde el sitio público. Nunca toca el estado
  * real de una habitación ni crea estancias: entra 'pendiente' y queda
  * a la espera de que el staff la confirme desde el panel. La ventana
- * de ocupación son 12 horas desde la hora de ingreso elegida. Antes de
+ * de ocupación son 24 horas desde la hora de ingreso elegida. Antes de
  * guardar re-verifica disponibilidad (el check+insert son síncronos:
  * no hay doble reserva simultánea).
  */
@@ -160,7 +160,7 @@ function createReservation(req, res) {
     codigo: row.id.slice(0, 6).toUpperCase(),
     inicio: W.inicio,
     fin: W.fin,
-    horas: 12,
+    horas: HORAS_ESTADIA,
     mensaje: 'Pre-reserva registrada. El hostal confirmará tu disponibilidad.',
   });
 }

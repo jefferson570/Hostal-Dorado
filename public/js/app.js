@@ -17,7 +17,7 @@ const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0
 const todayISO = () => isoLocal(new Date());
 function escapeHTML(s){ return String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtDate(iso){ const d = new Date(iso+'T12:00:00'); return d.toLocaleDateString('es-PE',{day:'2-digit',month:'short'}); }
-/* Fecha + hora para ventanas de 12 h. Acepta 'YYYY-MM-DD' (día completo)
+/* Fecha + hora para ventanas de 24 h. Acepta 'YYYY-MM-DD' (día completo)
    o ISO con tiempo ('...T18:00:00.000Z'), devolviendo "18 sep · 18:00". */
 function fmtDT(isoS){
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(isoS || '');
@@ -91,7 +91,7 @@ function fmtElapsed(iso){
   const t = Math.floor(Math.max(0, Date.now() - new Date(iso).getTime()) / 1000);
   return `${String(Math.floor(t/3600)).padStart(2,'0')}:${String(Math.floor((t%3600)/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
 }
-/* Cuenta regresiva "hasta cuándo dura el bloqueo de 12 h" de una habitación. */
+/* Cuenta regresiva "hasta cuándo dura el bloqueo de 24 h" de una habitación. */
 function fmtHasta(iso){
   if (!iso) return '--:--:--';
   const t = Math.ceil((new Date(iso).getTime() - Date.now()) / 1000);
@@ -668,7 +668,7 @@ function roomCardHTML(r){
   if (reservaActiva) {
     return top + `</div>
       <div class="rc-bottom">
-        <div class="rs rs-reserva">Ocupada (reserva 12 h)</div>
+        <div class="rs rs-reserva">Ocupada (reserva 24 h)</div>
         <div class="rg guest">${escapeHTML(r.reserva_nombre || '')}</div>
         <div class="rg timer" data-reserva-fin="${r.reserva_fin}">Ocupada hasta --:--:--</div>
       </div>
@@ -1300,7 +1300,7 @@ $('#res-filter-estado').addEventListener('change', renderReservas);
 function contactoReserva(r){
   if(!r.telefono) return '';
   const t = String(r.telefono).replace(/\D/g, '');
-  const msg = `Hola ${r.nombre}, sobre tu pre-reserva en Hostal Dorado (${r.tipo_habitacion}, ingreso ${r.inicio ? fmtDT(r.inicio).replace(' · ', ' a las ') : r.checkin} por 12 h).`;
+  const msg = `Hola ${r.nombre}, sobre tu pre-reserva en Hostal Dorado (${r.tipo_habitacion}, ingreso ${r.inicio ? fmtDT(r.inicio).replace(' · ', ' a las ') : r.checkin} por 24 h).`;
   if (t.startsWith('9') && t.length === 9){
     return `<a class="btn btn-sm" href="https://wa.me/51${t}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Contactar</a> `;
   }
@@ -1332,7 +1332,7 @@ async function setReservaEstado(id, estado, tipo){
 
 /* Al confirmar una pre-reserva: redirige a Habitaciones y deja
    resaltada la habitación que el servidor asignó (la libre del mismo
-   tipo más cercana a recepción, sin bloqueos de 12 h solapados). */
+   tipo más cercana a recepción, sin bloqueos de 24 h solapados). */
 function gotoHabitaciones(){
   $('#room-filter').value = '';
   roomCategoriaFiltro = ''; roomEstadoFiltro = '';
@@ -1388,7 +1388,7 @@ function minOfWeek(from, s){
 function colocarBarras(items){
   const rango = items.map(it => {
     const s = minOfWeek(schedFrom, it.inicio);
-    // Las reservas ocupan 12 h exactas desde la hora de ingreso; las
+    // Las reservas ocupan 24 h exactas desde la hora de ingreso; las
     // estancias ocupan sus días completos [inicio, fin).
     const e = it.kind === 'estancia' ? minOfWeek(schedFrom, it.fin) : s + 720;
     return { it, s: Math.max(0, s), e: Math.min(WEEK_MIN, Math.max(s, e)) };

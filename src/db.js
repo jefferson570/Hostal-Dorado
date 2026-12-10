@@ -155,10 +155,10 @@ db.exec(`
 
   -- Pre-reservas hechas desde el SITIO PÚBLICO. Nunca son un check-in:
   -- llegan como 'pendiente' y el staff las confirma o cancela desde el
-  -- panel. Cada reserva ocupa un bloque de 12 horas desde la hora de
+  -- panel. Cada reserva ocupa un bloque de 24 horas desde la hora de
   -- ingreso elegida (hora_ingreso, 0-23). Mientras está 'pendiente'
   -- bloquea una "unidad" de su tipo; al 'confirmada' se le asigna una
-  -- habitación concreta (room_id) y bloquea esa habitación por 12 h.
+  -- habitación concreta (room_id) y bloquea esa habitación por 24 h.
   CREATE TABLE IF NOT EXISTS reservations (
     id              TEXT PRIMARY KEY,
     tipo_habitacion TEXT NOT NULL,
