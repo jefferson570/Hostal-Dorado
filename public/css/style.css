@@ -763,3 +763,10 @@ td small{white-space:nowrap;}
 .scan-prod b{font-size:17px;}
 .scan-cod{font-family:ui-monospace,monospace;font-size:12px;color:var(--ink-400);}
 .scan-qty{font-size:28px !important;font-weight:800;text-align:center;padding:14px !important;}
+.scan-opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px;}
+.scan-op{padding:14px 10px;border-radius:12px;border:2px solid var(--cream-200);background:#fff;font-weight:700;font-size:14px;color:var(--ink-900,#241811);cursor:pointer;text-align:center;}
+.scan-op.sel{border-color:var(--gold-deep,#8A6412);background:var(--gold-dim);}
+.scan-lista{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-bottom:12px;}
+.scan-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-radius:10px;border:2px solid var(--cream-200);background:#fff;cursor:pointer;text-align:left;font-size:15px;}
+.scan-item span{font-size:13px;color:var(--ink-600);}
+.scan-item.sel{border-color:#2f7d4f;background:#e7f4ec;}

@@ -1665,19 +1665,32 @@ function modalIngresoPorCodigo(p){
   });
 }
 
-/** Código que no está en el catálogo: producto nuevo o vincular a uno existente. */
+/**
+ * Código que no está en el catálogo. Primero se pregunta si el producto
+ * YA EXISTE en el inventario (registrado antes a mano, sin código):
+ *   - Sí → se elige de la lista, se le suma el stock y el código queda
+ *     vinculado; la próxima vez se reconoce solo.
+ *   - No → se registra como producto nuevo con su código.
+ */
 async function modalCodigoNuevo(codigo){
-  let sinCodigo = [];
-  try{ sinCodigo = (await api('/inventory')).inventory.filter(p=>!p.codigo_barras); }catch(_){ /* sigue */ }
+  let antiguos = [];
+  try{ antiguos = (await api('/inventory')).inventory.filter(p=>!p.codigo_barras); }catch(_){ /* sigue */ }
   return new Promise(resolve=>{
     openModal(`
-      <h3>Producto nuevo</h3>
-      <p class="modal-sub">El código <b class="scan-cod">${escapeHTML(codigo)}</b> no está registrado. Regístralo una sola vez; la próxima vez solo lo escaneas.</p>
-      ${sinCodigo.length ? `<div class="field"><label>¿Ya está en el catálogo sin código?</label>
-        <select id="sc-vincular"><option value="">No, es un producto nuevo</option>${sinCodigo.map(p=>`<option value="${p.id}">${escapeHTML(p.nombre)} · stock ${p.stock}</option>`).join('')}</select></div>` : ''}
-      <div id="sc-nuevo">
-        <div class="field"><label>Nombre</label><input id="sc-nombre" type="text" maxlength="80" placeholder="Ej. Inca Kola 500ml"></div>
-        <div class="field"><label>Categoría</label><input id="sc-cat" type="text" maxlength="40" placeholder="Bebidas"></div>
+      <h3>Código nuevo: ${escapeHTML(codigo)}</h3>
+      ${antiguos.length ? `
+      <p class="modal-sub">¿Este producto <b>ya está en tu inventario</b> (registrado antes a mano)?</p>
+      <div class="scan-opciones">
+        <button type="button" class="scan-op sel" data-op="antiguo">📦 Sí, sumar a uno que ya existe</button>
+        <button type="button" class="scan-op" data-op="nuevo">🆕 No, es un producto nuevo</button>
+      </div>` : `<p class="modal-sub">Este código no está registrado. Regístralo una sola vez; la próxima vez solo lo escaneas.</p>`}
+      <div id="sc-antiguo" class="${antiguos.length ? '' : 'hidden'}">
+        <div class="field"><label>Busca el producto</label><input id="sc-busca" type="search" placeholder="Ej. power, agua, galleta…" autocomplete="off"></div>
+        <div class="scan-lista" id="sc-lista">${antiguos.map(p=>`<button type="button" class="scan-item" data-id="${p.id}" data-n="${escapeHTML(normalizarTexto(p.nombre))}"><b>${escapeHTML(p.nombre)}</b><span>Stock: ${p.stock}</span></button>`).join('')}</div>
+      </div>
+      <div id="sc-nuevo" class="${antiguos.length ? 'hidden' : ''}">
+        <div class="field"><label>Nombre</label><input id="sc-nombre" type="text" maxlength="80" placeholder="Ej. Powerade 500ml"></div>
+        <div class="field"><label>Categoría</label><input id="sc-cat" type="text" maxlength="40" placeholder="Bebidas" list="sc-cats"><datalist id="sc-cats"></datalist></div>
         <div class="field"><label>Costo (S/)</label><input id="sc-costo" type="number" min="0" step="0.10" placeholder="0.00"></div>
         <div class="field"><label>Precio de venta (S/)</label><input id="sc-precio" type="number" min="0" step="0.10" placeholder="0.00"></div>
         <div class="field"><label>Stock mínimo</label><input id="sc-min" type="number" min="0" step="1" placeholder="5"></div>
@@ -1689,25 +1702,47 @@ async function modalCodigoNuevo(codigo){
         <button class="btn btn-gold" id="sc-otro">Guardar y escanear otro</button>
       </div>`);
     modalOnClose = ()=> resolve(false);
-    const vinc = $('#sc-vincular');
-    if(vinc) vinc.onchange = ()=> $('#sc-nuevo').classList.toggle('hidden', !!vinc.value);
+    let modo = antiguos.length ? 'antiguo' : 'nuevo';
+    let elegido = null;
+    api('/inventory').then(({ inventory })=>{
+      const cats = [...new Set(inventory.map(p=>p.categoria).filter(Boolean))];
+      const dl = $('#sc-cats'); if(dl) dl.innerHTML = cats.map(c=>`<option value="${escapeHTML(c)}">`).join('');
+    }).catch(()=>{});
+    $$('.scan-op').forEach(b=> b.onclick = ()=>{
+      modo = b.dataset.op;
+      $$('.scan-op').forEach(x=> x.classList.toggle('sel', x===b));
+      $('#sc-antiguo').classList.toggle('hidden', modo!=='antiguo');
+      $('#sc-nuevo').classList.toggle('hidden', modo!=='nuevo');
+    });
+    $$('.scan-item').forEach(b=> b.onclick = ()=>{
+      elegido = b.dataset.id;
+      $$('.scan-item').forEach(x=> x.classList.toggle('sel', x===b));
+      $('#sc-cant').focus();
+    });
+    const busca = $('#sc-busca');
+    if(busca) busca.oninput = ()=>{
+      const q = normalizarTexto(busca.value);
+      $$('.scan-item').forEach(b=>{ b.style.display = !q || b.dataset.n.includes(q) ? '' : 'none'; });
+    };
     const enviar = async (otro)=>{
       const cant = parseInt($('#sc-cant').value || '0', 10) || 0;
       try{
-        if(vinc && vinc.value){
-          await api(`/inventory/${vinc.value}`, { method:'PATCH', body:{ codigo_barras: codigo } });
-          if(cant > 0) await api(`/inventory/${vinc.value}/adjust`, { method:'POST', body:{ delta: cant, motivo:'Ingreso por código de barras' } });
-          toast('Código vinculado' + (cant>0 ? ` · +${cant} unidades` : ''), 'success');
+        if(modo==='antiguo'){
+          if(!elegido){ toast('Toca el producto de la lista al que quieres sumar', true); return; }
+          const prod = antiguos.find(p=>p.id===elegido);
+          await api(`/inventory/${elegido}`, { method:'PATCH', body:{ codigo_barras: codigo } });
+          if(cant > 0) await api(`/inventory/${elegido}/adjust`, { method:'POST', body:{ delta: cant, motivo:'Ingreso por código de barras' } });
+          toast(`${prod ? prod.nombre : 'Producto'}: código vinculado` + (cant>0 ? ` · +${cant} (stock ${(prod?Number(prod.stock):0)+cant})` : ''), 'success');
         }else{
           const nombre = $('#sc-nombre').value.trim();
           const precio = Number($('#sc-precio').value || 0);
           if(!nombre){ toast('Escribe el nombre del producto', true); $('#sc-nombre').focus(); return; }
           if(!(precio > 0)){ toast('Escribe el precio de venta', true); $('#sc-precio').focus(); return; }
-          await api('/inventory', { method:'POST', body:{
+          const data = await api('/inventory', { method:'POST', body:{
             nombre, categoria: $('#sc-cat').value.trim(), precio, costo: Number($('#sc-costo').value || 0),
             stock: cant, stock_minimo: Number($('#sc-min').value || 0), codigo_barras: codigo,
           }});
-          toast(`"${nombre}" registrado` + (cant>0 ? ` con ${cant} unidades` : ''), 'success');
+          toast(data.yaExistia ? data.mensaje : `"${nombre}" registrado` + (cant>0 ? ` con ${cant} unidades` : ''), 'success');
         }
         modalOnClose = null; closeModal(); renderAll(); resolve(otro);
       }catch(err){ showError(err); }
